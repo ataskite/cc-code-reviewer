@@ -187,4 +187,118 @@ case "$ERR_OUT" in
   *) fail "atomic_write_text die tag (got '$ERR_OUT')" ;;
 esac
 
+# ============ 11) first_location_value：双格式位置行原始值 ============
+# 批次清单「- 文件：」与单 agent 报告「**位置**：」两种权威格式；确定性清理：
+# trim → 剥对称反引号 → 剥结尾「同类」聚合尾注（末尾括注内含「同类」才剥）。
+OUT="$(pm '
+  print "[", first_location_value("- 文件：src/A.java:12"), "]\n";
+  print "[", first_location_value("**位置**：src/A.java:12"), "]\n";
+  print "[", first_location_value("**位置**：src/A.java:45（同类问题共3处）"), "]\n";
+  print "[", first_location_value("**位置**：src/A.java:45（同类问题共 1 处，即该唯一查询点）"), "]\n";
+  print "[", first_location_value("**位置**：`server.js:22-28`（全文件 0 处日志语句）"), "]\n";
+  print "[", first_location_value("**位置**：server.js:18-22（同类仅此一处）"), "]\n";
+  print "[", first_location_value("**位置**：server.js:38（外发调用，body 原样转发）；server.js:36（身份头注入）"), "]\n";
+  print "[", first_location_value("**位置**：src/B.java"), "]\n";
+  print "[", first_location_value("- 建议：无位置行"), "]\n";
+  print "[", first_location_value("**置信度**：高"), "]\n";
+  print "[", first_location_value("**位置**：  "), "]\n";
+')"
+expect_eq "$OUT" "[src/A.java:12]
+[src/A.java:12]
+[src/A.java:45]
+[src/A.java:45]
+[server.js:22-28（全文件 0 处日志语句）]
+[server.js:18-22]
+[server.js:38（外发调用，body 原样转发）；server.js:36（身份头注入）]
+[src/B.java]
+[]
+[]
+[]" "first_location_value dual-format + note/backtick cleanup"
+
+# ============ 12) parse_location_anchor：严格口径（批次清单）与宽容口径（单 agent 报告） ============
+# 严格口径 = v1.6.5 起的历史行为：只认整体 path:N / path:N-M，其余一律无锚。
+OUT="$(pm '
+  sub p { my @r = parse_location_anchor($_[0], 0); return @r ? "[" . join("|", map { defined $_ ? $_ : "" } @r) . "]" : "[]"; }
+  print p("src/A.java:12"), "\n";
+  print p("src/A.java：12"), "\n";
+  print p("src/A.java:12-20"), "\n";
+  print p("src/A.java：12-20"), "\n";
+  print p("src/Cache.java"), "\n";
+  print p("server.js:38（外发调用）；server.js:36（注入）"), "\n";
+  print p("server.js:22-28（全文件 0 处日志语句）"), "\n";
+  print p("my module/Foo.java:12"), "\n";
+')"
+expect_eq "$OUT" "[src/A.java|12|]
+[src/A.java|12|]
+[src/A.java|12|20]
+[src/A.java|12|20]
+[]
+[]
+[]
+[my module/Foo.java|12|]" "parse_location_anchor strict keeps the legacy whole-form contract"
+# 宽容口径 = 真实单 agent 报告的位置值形态（反引号已在 first_location 剥离）：
+# L1 行首锚（含尾注/多锚/含空格路径）→ L2 任意位置最左锚 → L3 路径样开头 token → 无。
+OUT="$(pm '
+  sub p { my @r = parse_location_anchor($_[0], 1); return @r ? "[" . join("|", map { defined $_ ? $_ : "" } @r) . "]" : "[]"; }
+  sub f { my ($v, $k) = first_location(@_); my @r = parse_location_anchor($v, $k eq "star"); return "[" . (defined $r[0] ? join("|", map { defined $_ ? $_ : "" } @r) : "") . "]"; }
+  print p("server.js:38（外发调用，body 原样转发）；server.js:36（身份头注入）"), "\n";
+  print p("server.js:22-28（全文件 0 处日志语句）"), "\n";
+  print p("server.js:9、server.js:15"), "\n";
+  print p("my module/Foo.java:12"), "\n";
+  print p("（代表处）server.js:22"), "\n";
+  print p("缺陷：server.js:16"), "\n";
+  print p("OrderService 的 create 方法 (OrderService.java:88)"), "\n";
+  print p("A.java:12 -> B.java:34"), "\n";
+  print p("application.yml 的 spring.datasource.url 键"), "\n";
+  print p("支付服务.java:12"), "\n";
+  print p("入口 -> 服务 -> 下游"), "\n";
+  print p("   "), "\n";
+  print f("**位置**：`server.js:22`（配套缺陷：`server.js:16-20`、`server.js:25`）"), "\n";
+  print f("**位置**：src/Global.java"), "\n";
+')"
+expect_eq "$OUT" "[server.js|38|]
+[server.js|22|28]
+[server.js|9|]
+[my module/Foo.java|12|]
+[server.js|22|]
+[server.js|16|]
+[OrderService.java|88|]
+[A.java|12|]
+[application.yml||]
+[支付服务.java|12|]
+[]
+[]
+[server.js|22|]
+[src/Global.java||]" "parse_location_anchor lenient: leading anchor, leftmost anchor, path-like token, nothing for prose"
+# 种类：dash = 批次清单，star = 单 agent 报告（全角权威、半角宽容），无位置行为空。
+OUT="$(pm '
+  my ($v, $k);
+  ($v, $k) = first_location("- 文件：src/A.java:12");            print "$k|$v\n";
+  ($v, $k) = first_location("**位置**：src/A.java:12");          print "$k|$v\n";
+  ($v, $k) = first_location("**位置**: src/A.java:12");          print "$k|$v\n";
+  ($v, $k) = first_location("- 建议：无", "**置信度**：高", "**位置**：src/A.java:45（同类问题共3处）"); print "$k|$v\n";
+  ($v, $k) = first_location("- 建议：无", "**置信度**：高");     print "[$k][$v]\n";
+  print "[", first_location_value("- 文件：src/B.java:7"), "]\n";
+')"
+expect_eq "$OUT" "dash|src/A.java:12
+star|src/A.java:12
+star|src/A.java:12
+star|src/A.java:45
+[][]
+[src/B.java:7]" "first_location reports line kind with value"
+
+# ============ 13) first_location_path 双格式（同轮口径，委托 first_location_value） ============
+# 历史行为保持：区间点锚不剥；新增 **位置**： 与「同类」尾注剥离为超集；
+# 非「同类」的内容括注保留（同轮口径只做确定性清理，不猜语义）。
+OUT="$(pm '
+  print "[", first_location_path("**位置**：src/A.java:12"), "]\n";
+  print "[", first_location_path("**位置**：src/A.java:45（同类问题共3处）"), "]\n";
+  print "[", first_location_path("- 文件：a.java:5-9"), "]\n";
+  print "[", first_location_path("**位置**：`server.js:22`（配套缺陷）"), "]\n";
+')"
+expect_eq "$OUT" "[src/A.java]
+[src/A.java]
+[a.java:5-9]
+[server.js:22（配套缺陷）]" "first_location_path dual format superset (range anchor + content note kept)"
+
 echo "PASS: core lib CCR/Findings 发现内核单元契约"

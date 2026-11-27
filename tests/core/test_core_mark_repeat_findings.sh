@@ -395,4 +395,57 @@ cmp -s "$D/new.run1.md" "$D/new.md" || fail "s12 double-run bytes must be identi
 MARKER_LINES="$(grep -c '（上轮已报）' "$D/new.md" || true)"
 test "$MARKER_LINES" -eq 1 || fail "s12 exactly one marker per block"
 
+# 13) 单 agent 报告「**位置**：」双格式：与「- 文件：」同权解析（v1.6.6 起两种格式并存，
+#     历史上只认前者导致单 agent 增量报告静默失效——本组钉死回归）。
+D="$TMP_DIR/s13"; mkdir -p "$D"
+cat > "$D/prev.md" <<'MD'
+### P1 | [维度5-安全] 鉴权缺失-prev
+**位置**：src/Auth.java:45（同类问题共3处）
+**证据**：
+```java
+router.get("/pay", handler);
+```
+**建议**：补齐鉴权
+
+### P1 | [维度3-性能] 尾注宽容-prev
+**位置**：src/Perf.java:60（同类问题共 1 处，即该唯一查询点）
+**证据**：
+```java
+for (Item i : items) { dao.load(i.getId()); }
+```
+**建议**：批量预加载
+MD
+cat > "$D/new.md" <<'MD'
+### P1 | [维度5-安全] 鉴权缺失
+**位置**：src/Auth.java:45（同类问题共3处）
+**证据**：
+```java
+router.get("/pay", handler);
+```
+**建议**：补齐鉴权
+
+### P1 | [维度3-性能] 尾注宽容
+**位置**：src/Perf.java:60（同类仅此一处）
+**证据**：
+```java
+for (Item i : items) { dao.load(i.getId()); }
+```
+**建议**：批量预加载
+
+### P2 | [维度1-规范] 文件级不可比
+**位置**：src/Global.java
+**证据**：
+```java
+// 无行号锚点的文件级条目不参与行区间比对
+```
+**建议**：补充说明
+MD
+OUT="$(bash "$SCRIPT" "$D/new.md" "$D/prev.md")"
+grep -q '^REPEAT_TOTAL_BLOCKS=2$' <<< "$OUT" || fail "s13 star format parses: total=2 (file-level excluded)"
+grep -q '^REPEAT_PREV_BLOCKS=2$' <<< "$OUT" || fail "s13 star prev parses"
+grep -q '^REPEAT_MARKED=2$' <<< "$OUT" || fail "s13 both star findings marked"
+grep -q '^### P1 | \[维度5-安全\] 鉴权缺失（上轮已报）$' "$D/new.md" || fail "s13 first star finding marked"
+grep -q '^### P1 | \[维度3-性能\] 尾注宽容（上轮已报）$' "$D/new.md" || fail "s13 variant-note finding marked"
+grep -q '^### P2 | \[维度1-规范\] 文件级不可比$' "$D/new.md" || fail "s13 file-level finding untouched"
+grep -q '^\*\*位置\*\*：src/Auth.java:45' "$D/new.md" || fail "s13 location lines untouched"
 echo "PASS: core mark-repeat-findings"

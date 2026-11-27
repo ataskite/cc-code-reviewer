@@ -27,6 +27,7 @@ require Exporter;
 our @ISA = qw(Exporter);
 our @EXPORT_OK = qw(
   norm_line collapse_ws parse_dim_tag dim_info
+  first_location first_location_value parse_location_anchor
   first_location_path compare_path
   evidence_lines evidence_count
   is_issue_heading is_block_terminator
@@ -122,23 +123,83 @@ sub dim_info {
   return (1, collapse_ws($1));
 }
 
-# 同轮路径口径：块内第一条「- 文件：」行。保留原字节（不做相对化/大小写归一），
-# 仅 trim 并统一 "\\" 为 "/"，再剥掉结尾一个半角/全角 ":数字" 点锚；区间锚
-# ":N-M" 的冒号后不是纯数字到行尾，正则整体不匹配，路径原样保留
+# 同轮路径口径：块内第一条位置行（「- 文件：」或单 agent 报告「**位置**：」，
+# 原始值提取/尾注剥离统一在 first_location_value）。保留原字节（不做相对化/
+# 大小写归一），仅 trim 并统一 "\\" 为 "/"，再剥掉结尾一个半角/全角 ":数字" 点锚；
+# 区间锚 ":N-M" 的冒号后不是纯数字到行尾，正则整体不匹配，路径原样保留
 # （tests/core/test_core_lib_findings.sh 断言的历史行为）。
-# 无「- 文件：」行返回 ""。
+# 无位置行返回 ""。
 sub first_location_path {
-  for (@_) {
-    next unless /^-\s*文件：\s*(.*)$/;
-    my $p = $1;
-    $p =~ s/^\s+//;
-    $p =~ s/\s+$//;
-    return "" unless length $p;
-    $p =~ s!\\!/!g;
-    ($p =~ s/:([0-9]+)$//) || ($p =~ s/：([0-9]+)$//);
-    return $p;
+  my $p = first_location_value(@_);
+  return "" unless length $p;
+  $p =~ s!\\!/!g;
+  ($p =~ s/:([0-9]+)$//) || ($p =~ s/：([0-9]+)$//);
+  return $p;
+}
+
+# 位置行与格式种类（报告后处理共享）：块内第一条位置行，返回 (原始值, 种类)。
+# 种类 "dash" = 批次发现清单「- 文件：」，"star" = 单 agent 完整报告「**位置**：」
+# （v1.6.6 起两种格式并存，mark-repeat / SARIF 历史上只认前者，导致单 agent
+# 增量报告静默失效）；无位置行返回 ("", "")。提取后仅做确定性清理：trim →
+# 剥反引号 → 剥结尾「同类聚合尾注」（末尾括注内含「同类」二字才剥，如
+# （同类问题共3处）/（同类仅此一处）；自由内容括注如（外发调用）不剥）。
+sub first_location {
+  for my $l (@_) {
+    my ($v, $kind);
+    if    ($l =~ /^-\s*文件：\s*(.*)$/)        { ($v, $kind) = ($1, "dash"); }
+    elsif ($l =~ /^\*\*位置\*\*[:：]\s*(.*)$/) { ($v, $kind) = ($1, "star"); }   # 权威格式为全角冒号，半角宽容
+    else { next; }
+    $v =~ s/^\s+//;
+    $v =~ s/\s+$//;
+    return ("", "") unless length $v;
+    $v =~ s/`//g;   # 反引号是 markdown 强调符，不属于路径字节（真实报告里路径常被 `path:N` 包裹）
+    $v =~ s/\s*（[^（）]*同类[^（）]*）\s*$//;
+    return ($v, $kind);
   }
-  return "";
+  return ("", "");
+}
+
+# 位置行原始值（只要值、不要种类的调用方使用）。
+sub first_location_value {
+  my ($v) = first_location(@_);
+  return $v;
+}
+
+# 位置锚解析，返回 (path, start, end)；end 缺省 undef；无锚返回 ()。
+# 严格口径（$lenient 假，批次清单「- 文件：」）：只认整体形态 path:N / path:N-M
+# （半/全角冒号），与 v1.6.5 起的去重/重归档/SARIF 历史行为逐字节一致。
+# 宽容口径（$lenient 真，单 agent「**位置**：」）：真实报告的位置值常带反引号、
+# 自由括注、多锚与说明文字，按次序取最左侧锚——
+#   L1 行首锚：值以 path:N(-M) 开头（路径段不得含冒号/括号/顿号/分号/箭头，允许
+#      空白以兼容含空格路径）；
+#   L2 任意位置最左锚：path 段不含空白与上述分隔符（兼容「… (A.java:88)」）；
+#   L3 文件级：值以含 . / \ 的路径样 token 开头（兼容「application.yml 的 xxx 键」）。
+# 三者皆不命中返回 ()——自由文本位置（纯调用链说明、无路径的描述）不留垃圾路径。
+sub parse_location_anchor {
+  my ($v, $lenient) = @_;
+  return () unless defined $v && length $v;
+  my ($path, $s, $e);
+  if ($lenient) {
+    if ($v =~ /^([^:：]*?)[:：]([0-9]+)(?:-([0-9]+))?(?![0-9])/ && $1 !~ /[、；，；（(]/) {
+      ($path, $s, $e) = ($1, $2, $3);
+    } elsif ($v =~ /([^\s（）()；;、，,`<>=:：]+)[:：]([0-9]+)(?:-([0-9]+))?/) {
+      ($path, $s, $e) = ($1, $2, $3);
+    } elsif ($v =~ /^([^\s（）()；;、，,`<>=:：]*[.\/\\][^\s（）()；;、，,`<>=:：]*)/) {
+      $path = $1;
+    } else {
+      return ();
+    }
+  } else {
+    if    ($v =~ /^(.*):([0-9]+)-([0-9]+)$/)  { ($path, $s, $e) = ($1, $2, $3); }
+    elsif ($v =~ /^(.*)：([0-9]+)-([0-9]+)$/) { ($path, $s, $e) = ($1, $2, $3); }
+    elsif ($v =~ /^(.*):([0-9]+)$/)           { ($path, $s)    = ($1, $2); }
+    elsif ($v =~ /^(.*)：([0-9]+)$/)          { ($path, $s)    = ($1, $2); }
+    else { return (); }
+  }
+  $path =~ s/^\s+//;
+  $path =~ s/\s+$//;
+  return () unless length $path;
+  return ($path, $s, $e);
 }
 
 # 跨轮路径口径（compare 专用）：trim → 反斜杠统一为正斜杠 → 剥结尾点/区间行号锚

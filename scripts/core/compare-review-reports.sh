@@ -116,20 +116,16 @@ perl -I "$LIB_DIR" -MCCR::Findings=:all -Mutf8 -MEncode=decode,encode,FB_CROAK,L
   sub block_key {
     my ($hdr, $body) = @_;
     my $dim = parse_dim_tag($hdr);
+    # 位置行种类与原始值提取统一在发现内核 first_location（含反引号剥离与「同类」
+    # 聚合尾注；仍不泛化剥内容括注）。批次清单行沿用跨轮口径 compare_path（剥
+    # 结尾锚，与历史一致）；单 agent「**位置**：」行先取宽容口径的最左锚路径，
+    # 避免真实报告的自由括注/多锚文字进入身份键；取不到锚再退 compare_path。
+    my ($raw_value, $kind) = first_location(@$body);
     my $path = "";
-    for my $bl (@$body) {
-      my $raw_path;
-      if ($bl =~ /^-\s*文件：\s*(.*)$/) {
-        $raw_path = $1;
-      } elsif ($bl =~ /^\*\*位置\*\*：\s*(.*)$/) {
-        $raw_path = $1;
-      } else {
-        next;
-      }
-      # 仅处理权威格式约定的末尾聚合说明，避免泛化剥离括号而损伤合法路径。
-      $raw_path =~ s/\s*（同类问题共[0-9]+处）\s*$//;
-      $path = compare_path($raw_path);
-      last;
+    if (length $raw_value) {
+      my ($ap);
+      ($ap) = parse_location_anchor($raw_value, 1) if $kind eq "star";
+      $path = compare_path(defined $ap && length $ap ? $ap : $raw_value);
     }
     my @ev = evidence_lines(@$body);
     my $evid = @ev ? join("\n", @ev) : "";

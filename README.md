@@ -110,7 +110,7 @@ Fix 阶段只接受项目路径。待修复问题清单来源会在交互中收�
 
 - 15 个审查维度：正确性、代码质量、异常处理、数据访问、安全、性能、资源管理、并发、缓存、消息队列、API 设计、架构、配置、测试、技术债
 - 技术栈感知：Spring Boot、MyBatis / MyBatis Plus、JPA/Hibernate、Redis、Kafka/RocketMQ、Spring Security 等
-- 文件类型专项清单（v1.6.5）：`resolve-review-rules.sh` 按路径模式对命中文件叠加聚焦检查清单——pom.xml / mapper XML / Spring 与日志配置 / Dockerfile / CI workflow（Jenkinsfile、GitLab CI、GitHub Actions）/ npm package.json 等 11 类（清单文档 content 内嵌注入，逐文件第一命中唯一分组）；文件级分批与单 Agent 路由全量可达，Maven 大仓模块分批路由由 Security 伴随文件清单补齐构建/配置/CI/容器文件
+- 文件类型专项清单（v1.6.5）：`resolve-review-rules.sh` 按路径模式对命中文件叠加聚焦检查清单——pom.xml / mapper XML / Spring 与日志配置 / Dockerfile / CI workflow（Jenkinsfile、GitLab CI、GitHub Actions）/ npm package.json / Python 依赖描述符等 12 类（v1.7.3 新增 SQL 专项清单：`**/*.sql` 的破坏性迁移、在线锁、NULL 语义、租户过滤、sargable、动态 SQL 权限边界；清单文档 content 内嵌注入，逐文件第一命中唯一分组）；文件级分批与单 Agent 路由全量可达，Maven 大仓模块分批路由由 Security 伴随文件清单补齐构建/配置/CI/容器文件
 - Maven 多模块大仓库：支持 `module-sequential` 和 `ai-planned` 分批，批次可恢复，合并报告区分阶段性/完整
 - 续跑准入门禁（v1.6.5）：恢复未完成 RUN_DIR 前必须先执行 `validate-resume-input.sh <RUN_DIR> <PROJECT_DIR> --rules` 校验冻结输入与规则快照未被改动；仅 `GATE_OK=<run_id>` 放行，`INPUT_CHANGED` / `RULES_CHANGED` / `FROZEN_INPUT_MISSING` 一律 fail-closed——禁止列出可调度批次，由用户确认重新规划并新建 RUN_DIR
 - 批次失败归因（v1.6.5）：失败批次状态 JSON 写入五值封闭 `failure_class` 枚举（`failed` / `partial` 必填、判不准写 `unknown`、`completed` 禁带）；批次表错误列显示 `[短标签] 原error` 前缀，`summary.json` 新增 `failed_by_class` 归因对象并输出「失败归因」统计行与分类重试提示
@@ -132,15 +132,19 @@ Fix 阶段只接受项目路径。待修复问题清单来源会在交互中收�
 - **组内次要文件覆盖义务（v1.6.4）**：批次结果必须以 `## 覆盖情况` 逐文件披露已审 N/M 与跳过原因，次要文件不得静默跳过
 - **fail-open**：自校验失败的问题保留原状，只会让结果变好或不变，绝不会让结果变没
 
-### 增量对照与输出增强（v1.6.6 / v1.6.8 / v1.6.9）
+### 增量对照与输出增强（v1.6.6 / v1.6.8 / v1.6.9 / v1.7.3）
 
 - 增量重复抑制：增量审查可选择对照上一份本地 Markdown 报告，同文件 + 同维度 + 行区间 IoU > 0.6 的发现标题追加「上轮已报」标记（fail-open，只标记不删除）
 - 跨轮报告对比（v1.6.8）：同一份历史报告同时生成四桶对比——新增 / 仍存在 / 已修复 / 未复审；匹配按 文件 × 维度 × 证据代码 内容指纹（行号与优先级不入键，升级/标题重写/行号漂移不拆散身份），本轮已审范围之外消失的上轮问题判为「未复审」而非「已修复」（单 agent 用 review-input、批次用 run-manifest completed+reused 口径）；报告末尾幂等追加「📊 与上轮报告对比」小节
 - churn 注意力注入（v1.6.8）：三个审查 agent 读取审查输入清单中的每文件 `insertions`/`deletions`（+N/-M），高 churn 文件优先深读、证据优先引用变更行
 - 敏感路径强制排除（v1.6.9）：`.env` / `.env.*`（example/sample/template 模板仅在未命中其他敏感路径规则时豁免）、`.ssh/**`、id_* 私钥、`.netrc`/`.npmrc`/`.pypirc`/`.dockercfg` 等凭据样路径在冻结输入层即被强制排除（`exclude_reason=secret-path`，优先级最高、清单命中不可恢复、rename 旧路径同判），密钥文件永不进入正式审查范围
 - 证据脱敏（v1.6.9）：三个审查 agent 的证据与建议中不得原样复制密钥/口令/令牌值——引用键名与位置、值以 `***` 掩码，「疑似硬编码密钥」类发现照常输出不降级；报告会进入飞书等协作文档，脱敏防止二次泄露
-- 业务背景注入：最终确认可选「附业务背景」，自定义文本或默认使用所审提交的 commit message（≤8000 字符）注入三个审查 agent，辅助判断变更是有意为之还是缺陷
+- 业务背景注入：最终确认可选「附业务背景」，自定义文本或默认使用所审提交的 commit message（≤8000 字符）注入三个审查 agent，辅助判断变更是有意为之还是缺陷；v1.7.3 起支持直接读取本地需求/规格文件（见下）
 - SARIF 导出：报告保存方式新增「SARIF 文件（本地 .sarif，CI 对接）」，在本地 Markdown 报告旁生成同名 `.sarif`（P0→error / P1→warning / 其余→note，指纹与跨批次去重同源），可直接接入 GitHub Code Scanning 等 CI 平台
+- 需求/规格文件背景（v1.7.3，对标 OpenCodeReview `--background-file`）：背景采集可选「使用需求/规格文件」，由 `core/read-review-background.sh` 确定性读取本地 `.md`/`.markdown`/`.txt`——相对路径按当前目录再按项目根解析、目录与命名管道拒绝读取、原始文件 ≤1 MiB、规范化后按码点截断到 8000 字符；文件不可用时 fail-open 回退默认背景并披露，不阻断审查。背景中带编号的验收条目（如 PAY-1）会在相关发现中引用对照
+- 增量变更行对照与归属标注（v1.7.3，对标上游 comparison-side code access）：增量 agent 可按冻结的 `base_ref` / `head_ref` 对变更文件做单文件只读 diff 与旧侧读取（固定安全形态 `--no-ext-diff --no-textconv --no-color`，不执行仓库内配置的外部程序）；每条增量发现标注「（本次变更引入）」或「（存量问题）」，归属不改变定级
+- 行为变更披露（v1.7.3，对标上游 delegate 模式内联行为影响分析）：非 fast 的增量审查逐文件识别重大行为变更（删除/收窄公开接口或配置、改默认值、改响应/事件契约、变更幂等/重试语义、改权限或数据可见范围），即使有意为之且无缺陷也写入独立的「🔄 行为变更披露」小节（受影响工作流 / 变更前 → 变更后 / 支撑位置 / 意图判断），不计入问题计数；无内容时整节省略
+- 位置行双格式解析修复与文件级定位（v1.7.3）：发现内核按位置行种类分流——批次清单「- 文件：」保持历史严格口径不变，单 agent 报告「**位置**：」走宽容口径（行首锚 → 最左锚 → 路径样开头 token，兼容反引号、自由括注、多锚与「文件 + 配置键」写法），纯说明文字不留垃圾路径。此前上轮已报标记与 SARIF 导出只认前者，单 agent 增量报告上两项功能静默失效，现已修复（SARIF 消息同时保留修复建议）；行号无法钉准时 agent 降级为文件级位置（只写路径、不硬造行号），文件级条目照常进入清单与 SARIF（仅 uri）。更新说明与验收边界见 [v1.7.3 发布说明](docs/releases/v1.7.3.md)。
 
 ### Frontend Family 审查
 

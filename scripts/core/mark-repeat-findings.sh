@@ -9,8 +9,9 @@ set -euo pipefail
 # 命中判定零 LLM、只依赖稳定事实：
 #
 # 身份前置条件（同时满足才进入区间比较）：
-#   1. 文件路径一致：块内第一条「- 文件：」行提取路径，按原字节比较，仅做 trim 与
-#      反斜杠→正斜杠统一（不做相对化 / 大小写归一）；
+#   1. 文件路径一致：块内第一条位置行（批次清单「- 文件：」或单 agent 报告
+#      「**位置**：」，双格式提取统一在发现内核 first_location_value）提取路径，
+#      按原字节比较，仅做 trim 与反斜杠→正斜杠统一（不做相对化 / 大小写归一）；
 #   2. 维度标签一致：表头第一个 [...] 内层文本（内部连续空白折叠为单空格）相等；
 #      单侧缺失方括号即不可比，双侧同时缺失才视为可比。
 #
@@ -33,7 +34,8 @@ set -euo pipefail
 #   REPEAT_TOTAL_BLOCKS=<NEW_REPORT 位置可解析发现块数>
 #   REPEAT_PREV_BLOCKS=<PREV_REPORT 位置可解析发现块数>
 #   REPEAT_MARKED=<本次实际追加标记的块数>
-# 「位置可解析」= 第一条「- 文件：」行带数字锚点（:N 或 :N-M，半角/全角冒号均可）。
+# 「位置可解析」= 第一条位置行（「- 文件：」或单 agent 报告「**位置**：」）带数字锚点
+# （:N 或 :N-M，半角/全角冒号均可；行首宽容回退兼容尾注/多锚写法）。
 #
 # fail-open：PREV_REPORT 解析不出任何有效块时按零命中继续（零标记、报告不动）；
 # PREV_REPORT 路径不存在/不可读属用法错误（exit 1 + stderr 标签）。报告仅在发生修改时
@@ -76,21 +78,17 @@ perl -I "$LIB_DIR" -MCCR::Findings=:all -Mutf8 -MEncode=decode,encode,FB_CROAK,L
     return $a->[1] eq $b->[1] if $a->[0] && $b->[0];
     return ($a->[0] || $b->[0]) ? 0 : 1;
   }
-  # 位置可解析 = 第一条「- 文件：」行带数字锚点（:N / :N-M，半角或全角冒号）。
+  # 位置可解析 = 第一条位置行（批次清单「- 文件：」严格口径 / 单 agent 报告
+  # 「**位置**：」宽容口径，种类与原始值提取统一在 first_location，锚解析统一在
+  # parse_location_anchor）带数字锚点（:N / :N-M，半角或全角冒号）。
   # 返回 { path, s, e, dim }；不可解析返回 undef。
   sub parse_finding {
     my $blkr = shift;                 # [0] = 表头行
     my ($path, $s, $e);
-    for my $i (1 .. $#$blkr) {
-      my $l = $blkr->[$i];
-      next unless $l =~ /^-\s*文件：\s*(\S.*?)\s*$/;
-      my $rest = $1;
-      if    ($rest =~ /^(.*):(\d+)-(\d+)$/)  { ($path, $s, $e) = ($1, $2, $3); }
-      elsif ($rest =~ /^(.*)：(\d+)-(\d+)$/) { ($path, $s, $e) = ($1, $2, $3); }
-      elsif ($rest =~ /^(.*):(\d+)$/)        { ($path, $s)    = ($1, $2); }
-      elsif ($rest =~ /^(.*)：(\d+)$/)       { ($path, $s)    = ($1, $2); }
-      else { return undef; }          # 有文件行但无数字锚点：位置不可解析
-      last;
+    my ($loc, $kind) = first_location(@$blkr[1 .. $#$blkr]);
+    if (length $loc) {
+      ($path, $s, $e) = parse_location_anchor($loc, $kind eq "star");
+      return undef unless defined $path && defined $s;   # 有位置行但无数字锚点：位置不可解析
     }
     return undef unless defined $path && length $path;
     $path =~ s!\\!/!g;                # 仅 trim（正则已保证）+ 反斜杠统一，保留原字节

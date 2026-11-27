@@ -92,7 +92,12 @@ REPO="$TMP_DIR/repo"
 mkdir -p \
   "$REPO/app/src/main/java/demo" \
   "$REPO/app/src/main/resources/mapper" \
+  "$REPO/app/src/main/resources/db" \
+  "$REPO/app/src/test/resources/db" \
   "$REPO/app/src/test/resources" \
+  "$REPO/db/migration" \
+  "$REPO/sql/init" \
+  "$REPO/docs" \
   "$REPO/target/stub" \
   "$REPO/.github/workflows" \
   "$REPO/sub/gsvc/src/main/java/pkg" \
@@ -124,6 +129,12 @@ printf 'openapi: "3"\n'        > "$REPO/app/src/main/resources/openapi.yaml"
 printf '{"swagger":"2"}\n'     > "$REPO/app/src/main/resources/swagger.json"
 printf 'swagger: "2"\n'        > "$REPO/app/src/main/resources/swagger.yml"
 printf 'swagger: "2.0"\n'      > "$REPO/app/src/main/resources/swagger.yaml"
+printf 'CREATE TABLE t(id int);\n' > "$REPO/app/src/main/resources/db/V1__init.sql"  # sql 清单可达性（resources 目录）
+printf 'CREATE TABLE u(name text);\n' > "$REPO/db/migration/V2__users.sql"           # sql 清单可达性（db 目录）
+printf 'INSERT INTO s VALUES (1);\n' > "$REPO/sql/init/V3__seed.sql"                  # sql 清单可达性（sql 目录）
+printf 'SELECT 1;\n'           > "$REPO/docs/notes.sql"                              # 白名单外 .sql 不得进清单
+printf 'CREATE TABLE tt(id int);\n' > "$REPO/app/src/test/resources/db/T_test.sql"     # test 资源下的 .sql 不得进清单
+printf 'CREATE TABLE bb(id int);\n' > "$REPO/target/stub/build.sql"                   # 剪枝目录下的 .sql 不得进清单
 printf '<random/>\n'           > "$REPO/app/src/main/java/demo/notes.xml"        # 非 mapper 命名不得进清单
 printf 't\n'                   > "$REPO/app/src/test/resources/application.yml"  # test resources 排除
 
@@ -167,6 +178,12 @@ assert_in_manifest "/sub/Dockerfile.builder" "docker variant"
 for ext in json yml yaml; do
   assert_in_manifest "openapi.$ext" "openapi $ext"
   assert_in_manifest "swagger.$ext" "swagger $ext"
+done
+assert_in_manifest "db/V1__init.sql"   "sql resources dir"
+assert_in_manifest "db/migration/V2__users.sql" "sql db migration dir"
+assert_in_manifest "sql/init/V3__seed.sql" "sql dir"
+for banned_sql in 'docs/notes\.sql' 'src/test/resources/db/T_test\.sql' 'target/stub/build\.sql'; do
+  if printf '%s\n' "$JAVA_OUT" | grep -q "$banned_sql"; then fail "out-of-whitelist .sql leaked into companions: $banned_sql"; fi
 done
 
 python_fixture() {

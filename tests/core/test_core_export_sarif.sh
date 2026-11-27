@@ -290,6 +290,88 @@ grep -qx "SARIF_EXPORTED=$D10/out.sarif RESULTS=2 RULES=2" <<< "$OUT10" || fail 
 rc=0; bash "$SCRIPT" "$D10/report.md" "$D10/isdir" >/dev/null 2>&1 || rc=$?
 [ "$rc" -eq 1 ] || fail "10 output path is a directory must exit exactly 1 (got $rc)"
 
+# ---- 11) 单 agent 报告「**位置**：」双格式：uri/行号/指纹路径与「- 文件：」同权
+#（历史上 SARIF 只认「- 文件：」导致单 agent 增量报告 locations 全空——本组钉死回归）。
+D11="$TMP_DIR/star"; mkdir -p "$D11"
+cat > "$D11/report.md" <<'MD'
+# 代码审查报告 - demo
+
+### P1-1 | [维度4-正确性] 位置行双格式点锚
+**位置**：src/Auth.java:45（同类问题共3处）
+**证据**：
+```java
+router.get("/pay", handler);
+```
+**建议**：补齐鉴权
+
+### P2-1 | [维度3-性能] 区间与宽容锚
+**位置**：`server.js:22-28`（全文件 0 处日志语句）
+**证据**：
+```js
+for (const item of items) { load(item.id); }
+```
+**建议**：批量加载
+
+### P2-2 | [维度1-规范] 多锚取首个
+**位置**：src/Combo.java:38（外发调用，body 原样转发）；src/Combo.java:36（身份头注入）
+**证据**：
+```java
+client.post(body);
+```
+**建议**：收敛转发点
+
+### P3-1 | [维度2-可维护性] 文件级仅 uri
+**位置**：src/Global.java
+**证据**：
+```java
+// 文件级条目
+```
+**建议**：补充说明
+
+### P2-3 | [维度1-规范] 调用链位置取首锚
+**位置**：src/Entry.java:12 -> src/Svc.java:34 -> 下游配置
+**证据**：
+```java
+svc.handle(request);
+```
+**建议**：收敛入口
+
+### P3-2 | [维度2-可维护性] 纯自由文本位置不留垃圾 uri
+**位置**：入口 -> 服务 -> 下游
+**证据**：
+```java
+// 跨文件架构级问题
+```
+**建议**：拆分职责
+
+### P3-3 | [维度2-可维护性] 配置级文件级位置
+**位置**：application.yml 的 spring.datasource.url 键
+**证据**：
+```yaml
+url: jdbc:mysql://db:3306/app
+```
+**建议**：走配置中心
+MD
+bash "$SCRIPT" "$D11/report.md" "$D11/out.sarif" > /dev/null
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[0]{locations}[0]{physicalLocation}{artifactLocation}{uri}')" = "src/Auth.java" ] || fail "11 star point uri"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[0]{locations}[0]{physicalLocation}{region}{startLine}')" = "45" ] || fail "11 star point startLine"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[1]{locations}[0]{physicalLocation}{region}{startLine}')" = "22" ] || fail "11 backtick range startLine"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[1]{locations}[0]{physicalLocation}{region}{endLine}')" = "28" ] || fail "11 backtick range endLine"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[1]{locations}[0]{physicalLocation}{artifactLocation}{uri}')" = "server.js" ] || fail "11 backtick range uri"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[2]{locations}[0]{physicalLocation}{region}{startLine}')" = "38" ] || fail "11 multi-anchor takes first"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[2]{locations}[0]{physicalLocation}{artifactLocation}{uri}')" = "src/Combo.java" ] || fail "11 multi-anchor uri"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[3]{locations}[0]{physicalLocation}{artifactLocation}{uri}')" = "src/Global.java" ] || fail "11 file-level uri kept"
+[ "$(json_eval "$D11/out.sarif" 'exists $d->{runs}[0]{results}[3]{locations}[0]{physicalLocation}{region} ? "HAS" : "NO"')" = "NO" ] || fail "11 file-level has no region"
+[ "$(json_eval "$D11/out.sarif" 'length($d->{runs}[0]{results}[0]{partialFingerprints}{"ccCodeReviewer/v1"})')" = "64" ] || fail "11 star fingerprint non-empty"
+# 宽容口径：调用链取首锚；纯自由文本位置不留垃圾 uri（locations 为空）；配置级取路径样开头 token。
+[ "$(json_eval "$D11/out.sarif" 'scalar(@{$d->{runs}[0]{results}})')" = "7" ] || fail "11 results count"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[4]{locations}[0]{physicalLocation}{artifactLocation}{uri}')" = "src/Entry.java" ] || fail "11 chain location takes the head anchor uri"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[4]{locations}[0]{physicalLocation}{region}{startLine}')" = "12" ] || fail "11 chain location head line"
+[ "$(json_eval "$D11/out.sarif" 'scalar(@{$d->{runs}[0]{results}[5]{locations}})')" = "0" ] || fail "11 prose location must yield empty locations"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[5]{message}{text}')" = "纯自由文本位置不留垃圾 uri — 拆分职责" ] || fail "11 prose-located result is kept"
+[ "$(json_eval "$D11/out.sarif" '$d->{runs}[0]{results}[6]{locations}[0]{physicalLocation}{artifactLocation}{uri}')" = "application.yml" ] || fail "11 config-level file-level uri"
+[ "$(json_eval "$D11/out.sarif" 'exists $d->{runs}[0]{results}[6]{locations}[0]{physicalLocation}{region} ? "HAS" : "NO"')" = "NO" ] || fail "11 config-level has no region"
+
 echo "PASS: core export-sarif"
 
 # ===== Security 稳定规则 ID（CCR-NODE-*）与历史回退 =====

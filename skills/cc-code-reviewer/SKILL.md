@@ -823,6 +823,7 @@ Maven 大仓库批次的正式文件必须限定为 `scan_roots` 内的 `src/mai
 13. [分批] `core/show-batch-status.sh` → 展示批次状态
 14. [分批] 启动 agent → `core/merge-batch-results.sh` 合并
 15. [增量] `core/preview-recent-commits.sh` + `core/prepare-incremental.sh`
+16. [附业务背景-需求文件] `core/read-review-background.sh` -> 读取需求/规格文件（确定性校验与截断）
 
 ### 前端扫描流程
 
@@ -841,6 +842,7 @@ Maven 大仓库批次的正式文件必须限定为 `scan_roots` 内的 `src/mai
 13. [分批] `core/show-batch-status.sh` → 展示批次状态
 14. [分批] 启动 agent → `core/merge-batch-results.sh` 合并
 15. [增量] `core/preview-recent-commits.sh` + `core/prepare-incremental.sh`
+16. [附业务背景-需求文件] `core/read-review-background.sh` -> 读取需求/规格文件（确定性校验与截断）
 
 
 ### Python 扫描流程
@@ -860,6 +862,7 @@ Maven 大仓库批次的正式文件必须限定为 `scan_roots` 内的 `src/mai
 13. [分批] `core/show-batch-status.sh` -> 展示批次状态
 14. [分批] 启动 agent → `core/merge-batch-results.sh` 合并
 15. [增量] `core/preview-recent-commits.sh` + `core/prepare-incremental.sh`
+16. [附业务背景-需求文件] `core/read-review-background.sh` -> 读取需求/规格文件（确定性校验与截断）
 
 ---
 
@@ -1321,17 +1324,40 @@ total_min = 将本轮批次按单批耗时贪心分配到 CONCURRENCY 条执行 
 - options:
   - label: "使用所审提交的 commit message（仅增量可选）"
     description: "把本次增量已收集的提交记录文本作为业务背景注入"
+  - label: "使用需求/规格文件"
+    description: "读取本地需求/验收标准文件（.md / .markdown / .txt，不超过 1 MiB）作为业务背景，审查将对照需求核查行为"
   - label: "跳过背景"
     description: "不注入业务背景，按现状执行审查"
 - multiSelect: false
-- 用户也可以通过 Other/free-form 直接输入自定义业务背景文本
+- 用户也可以通过 Other/free-form 直接输入自定义业务背景文本，或需求/规格文件路径（以 `.md` / `.markdown` / `.txt` 结尾的输入按文件路径处理）
+
+**用户选择「使用需求/规格文件」且本次回答未附带路径时，再追加一次条件 INTERACT（文件路径采集，multiSelect: false）**：
+- question: "请提供需求/规格文件路径（.md / .markdown / .txt）"
+- header: "需求文件"
+- options:
+  - label: "改用所审提交的 commit message（仅增量可选）"
+    description: "不提供文件，改用本次增量已收集的提交记录文本作为业务背景"
+  - label: "跳过背景"
+    description: "不注入业务背景，按现状执行审查"
+- multiSelect: false
+- 用户通过 Other/free-form 输入文件路径（绝对路径，或相对当前工作目录 / 项目根目录的相对路径）
+
+**需求/规格文件读取（确定性脚本，不得凭目测跳过或直接整文件读取）**：拿到文件路径后必须执行
+```bash
+BACKGROUND_CONTENT_FILE="$(mktemp)"
+bash "${PLUGIN_ROOT}/scripts/core/read-review-background.sh" "<用户输入的路径>" "$BACKGROUND_CONTENT_FILE" "$PROJECT_DIR"
+```
+- 脚本完成路径解析（相对路径先按当前工作目录、再按 `PROJECT_DIR`）、常规文件校验（目录 / 命名管道拒绝读取）、1 MiB 原始大小上限、规范化（剥 BOM、换行与行尾空白归一）与 8000 字符截断（按码点计、行边界截断并追加截断说明），stdout 恒 7 行 `BACKGROUND_*` 契约
+- `BACKGROUND_FILE_STATUS=OK`：用 `cat "$BACKGROUND_CONTENT_FILE"` 读取内容（保持原文、不带行号），全文作为 `REVIEW_BACKGROUND`；记录 `REVIEW_BACKGROUND_SOURCE="需求/规格文件 {BACKGROUND_SOURCE_NAME}"`，`BACKGROUND_TRUNCATED=true` 时另记录截断披露
+- `BACKGROUND_FILE_STATUS` 为 `NOT_FOUND` / `NOT_REGULAR_FILE` / `TOO_LARGE` / `EMPTY_CONTENT` / `READ_ERROR`，或脚本 exit 1（内容写出失败）：一律 fail-open——不追问、不重试，按下方默认规则取背景（增量 = 本次提交记录文本，存量 = `未提供`），并记录对应披露行
+- 披露行（最终汇总）：读取成功时 `业务背景来源：{BACKGROUND_SOURCE_NAME}（需求/规格文件）`；被截断时 `业务背景已截断至 8000 字符`；未读取时 `业务背景文件未读取（文件不存在 | 非常规文件 | 超过 1 MiB | 内容为空 | 读取失败）：{BACKGROUND_SOURCE_NAME}`
 
 **业务背景变量赋值（`REVIEW_BACKGROUND`，硬上限 8000 字符）**：
-- 自定义文本优先：用户通过 Other/free-form 输入时，以该文本作为 `REVIEW_BACKGROUND`
+- 优先级：需求/规格文件（`BACKGROUND_FILE_STATUS=OK`）> Other 自定义文本 > 「使用所审提交的 commit message」/ 增量默认提交记录文本 > `未提供`
 - 选择「使用所审提交的 commit message」或增量审查且用户全程未提供背景时，默认注入本次增量已收集的提交记录文本（`GIT_LOG_OUTPUT` 对应的提交记录）作为 `REVIEW_BACKGROUND`
-- 全量/指定模块审查且未提供自定义文本时，`REVIEW_BACKGROUND=未提供`
-- 背景长度超过 8000 字符时截断到 8000 字符，并在最终汇总披露一行 `业务背景已截断至 8000 字符`
-- 该采集只在用户选择「确认执行（附业务背景）」时追加一次提问；背景只影响审查判断辅助，不改变审查范围、维度或 P0 门槛
+- 全量/指定模块审查且未提供自定义文本或需求文件时，`REVIEW_BACKGROUND=未提供`
+- 非文件来源的背景长度超过 8000 字符时截断到 8000 字符，并在最终汇总披露一行 `业务背景已截断至 8000 字符`（文件来源的截断由脚本完成，口径相同）
+- 该采集只在用户选择「确认执行（附业务背景）」时追加提问（文件选项未带路径时再追加一次路径提问）；背景只影响审查判断辅助，不改变审查范围、维度或 P0 门槛
 
 **用户确认后的启动提示**：
 
@@ -1647,7 +1673,7 @@ bash "${PLUGIN_ROOT}/scripts/core/show-batch-status.sh" "$PROJECT_DIR"
 | `SEMANTIC_GROUPS_PATH` | 增量审查时由 `scripts/core/prepare-semantic-groups.sh` 从冻结 review-input.json 元数据生成；单 agent 路径为 `${REVIEW_INPUT_PATH%.json}-semantic-groups.tsv`，文件级分批路径为 `$RUN_DIR/semantic-groups.tsv`；非增量或未分组时为 未生成 | `{group_key}\t{仓库相对路径}` 逐行 TSV |
 | `REVIEW_UNITS_PATH` | core/prepare-review-context.sh 输出；文件级分批复用 RUN_DIR/review-units.json | 只按 import/直接依赖形成的结构关联单元，不包含安全语义或候选结论 |
 | `REVIEW_RULES_RESOLVED_PATH` | core/resolve-review-rules.sh 基于 REVIEW_INPUT_PATH 的 selected 文件解析 | 当前正式范围逐文件命中的项目审查规则；不作为 ignore。文件内含文件类型专项清单映射（含 content 内嵌） |
-| `REVIEW_BACKGROUND` | 步骤 6「确认执行（附业务背景）」采集：自定义文本优先，增量未提供时默认注入本次增量已收集的提交记录文本；硬上限 8000 字符，超长截断并在最终汇总披露 | 需求意图/业务约束/本次变更目的的自然语言描述，或 `未提供` |
+| `REVIEW_BACKGROUND` | 步骤 6「确认执行（附业务背景）」采集：需求/规格文件（`core/read-review-background.sh` 读取，原始文件 ≤1 MiB，规范化后按码点截断到 8000 字符）优先，其次 Other 自定义文本，增量未提供时默认注入本次增量已收集的提交记录文本；非文件来源超 8000 字符截断；截断、文件来源与未读取均在最终汇总披露 | 需求意图/业务约束/本次变更目的的自然语言描述、需求/规格文件全文，或 `未提供` |
 | `REPEAT_PREV_REPORT_PATH` | 步骤 4 增量分支「上轮对照」条件问题采集；跳过或路径不存在时为空 | 上一份审查报告的本地 Markdown 绝对路径（上轮已报标记与跨轮四桶对比共用） |
 
 ### 增量审查预处理（仅增量审查时执行）
@@ -1725,7 +1751,7 @@ bash "${PLUGIN_ROOT}/scripts/core/mark-repeat-findings.sh" "$REPORT_PATH" "$REPE
 ```
 - 默认 IoU 阈值 0.6 即可；需要调整时通过环境变量 `CC_CODE_REVIEWER_REPEAT_IOU_THRESHOLD` 覆盖，不新增交互步骤
 - 脚本输出恒 4 行（`REPEAT_REPORT_PATH=` / `REPEAT_TOTAL_BLOCKS=` / `REPEAT_PREV_BLOCKS=` / `REPEAT_MARKED=`），必须展示给用户
-- `REPEAT_MARKED>0` 时在合并后最终汇总追加一行 `🔁 上轮已报标记：N 条（对照 {PREV_REPORT basename}，IoU>0.6）`；`REVIEW_BACKGROUND` 超 8000 字符被截断时同样在合并后最终汇总追加一行 `业务背景已截断至 8000 字符`
+- `REPEAT_MARKED>0` 时在合并后最终汇总追加一行 `🔁 上轮已报标记：N 条（对照 {PREV_REPORT basename}，IoU>0.6）`；`REVIEW_BACKGROUND` 超 8000 字符被截断时同样在合并后最终汇总追加一行 `业务背景已截断至 8000 字符`；需求/规格文件的来源、截断与未读取披露按步骤 6「需求/规格文件读取」的披露行在最终汇总同样输出
 
 **跨轮报告对比（仅 `REPEAT_PREV_REPORT_PATH` 非空时，且在上轮已报标记之后、SARIF 导出之前执行）**：
 ```bash
@@ -1842,7 +1868,7 @@ bash "${PLUGIN_ROOT}/scripts/core/export-sarif.sh" "$REPORT_PATH" "${REPORT_PATH
 - 向用户展示脚本输出的 `SARIF_EXPORTED=` 单行结果；`.sarif` 生成在报告同目录、同名去 `.md` 后缀
 - SARIF 仅本地导出，与飞书上传互不影响，也不作为飞书上传的前置条件；导出失败按 fail-open 处理，提示后继续后续流程
 
-**业务背景截断披露（仅 `REVIEW_BACKGROUND` 超 8000 字符被截断时）**：在步骤 3 的最终汇总追加一行 `业务背景已截断至 8000 字符`。
+**业务背景截断与来源披露**：`REVIEW_BACKGROUND` 超 8000 字符被截断时，在步骤 3 的最终汇总追加一行 `业务背景已截断至 8000 字符`；需求/规格文件读取成功时追加一行 `业务背景来源：{BACKGROUND_SOURCE_NAME}（需求/规格文件）`；文件未读取（不存在 / 非常规文件 / 超过 1 MiB / 内容为空 / 读取失败）时追加对应的 `业务背景文件未读取（…）` 披露行（格式见步骤 6「需求/规格文件读取」）。
 
 #### 步骤 1：标题校验（上传前置）
 

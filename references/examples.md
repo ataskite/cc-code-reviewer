@@ -110,9 +110,31 @@
 → 用户：确认执行（附业务背景）
 
 → INTERACT：请提供业务背景
-  [使用所审提交的 commit message（仅增量可选） | 跳过背景]
-→ 用户：使用所审提交的 commit message（仅增量可选）
-（用户全程未提背景时，增量审查同样默认注入本次已收集的提交记录文本；超过 8000 字符截断并在最终汇总披露）
+  [使用所审提交的 commit message（仅增量可选） | 使用需求/规格文件 | 跳过背景]
+→ 用户：使用需求/规格文件（未附路径）
+→ INTERACT：请提供需求/规格文件路径（.md / .markdown / .txt）
+  [改用所审提交的 commit message（仅增量可选） | 跳过背景]
+→ 用户（Other）：docs/requirements/checkout.md
+→ 我：（执行 core/read-review-background.sh → BACKGROUND_FILE_STATUS=OK；文件全文作为 REVIEW_BACKGROUND，最终汇总披露 `业务背景来源：checkout.md（需求/规格文件）`）
+
+【同一位置的另一种走向：路径不存在】
+→ 用户（Other）：docs/requirements/checkout-old.md
+→ 我：（BACKGROUND_FILE_STATUS=NOT_FOUND → 不追问，回退到本次增量已收集的提交记录文本作为背景，最终汇总披露 `业务背景文件未读取（文件不存在）：checkout-old.md`）
+
+（目录、命名管道、超过 1 MiB、内容为空同样 fail-open 回退；超过 8000 字符时脚本在行边界截断并追加截断说明，最终汇总另披露 `业务背景已截断至 8000 字符`；选择「使用所审提交的 commit message」时注入本次已收集的提交记录文本；用户全程未提背景时，增量审查同样默认注入；带编号的需求条目（如 PAY-1）会在相关发现中引用对照）
+```
+
+增量报告的「行为变更披露」小节示例（有意为之、无缺陷的行为变更也独立披露；无内容时整节省略；fast 模式不输出）：
+
+```markdown
+## 🔄 行为变更披露（仅增量审查，有内容时输出）
+
+### 行为变更-1 | 支付接口不再信任客户端传价
+
+**受影响工作流**：H5 收银台旧版本直接调用 `/api/pay/create` 并传 `totalAmount`
+**变更前 → 变更后**：服务端采用请求体 `totalAmount` 结算 → 忽略该字段、一律按订单服务价格结算；仍传价的老客户端金额不再生效
+**支撑位置**：src/main/java/com/example/pay/PayController.java:88
+**意图判断**：有意变更（commit「支付金额服务端化」；验收标准 PAY-2）
 ```
 
 ## Security 专项与越权证据边界

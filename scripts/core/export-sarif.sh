@@ -196,10 +196,11 @@ perl -I "$LIB_DIR" -MCCR::Findings=:all -Mutf8 -MEncode=decode,encode,encode_utf
     $rest =~ s/\s+$//;
     my $title = $rest;
 
-    # 建议 = 第一条 `- 建议：` 行内容，截 500 字符。
+    # 建议 = 第一条建议行内容，截 500 字符；接受批次清单「- 建议：」与单 agent
+    # 报告「**建议**：」两种权威写法（同位置行的双格式口径）。
     my $advice = "";
     for my $bl (@body) {
-      next unless $bl =~ /^-\s*建议：\s*(.*)$/;
+      next unless $bl =~ /^(?:-\s*建议|\*\*建议\*\*)：\s*(.*)$/;
       $advice = $1;
       $advice =~ s/^\s+//;
       $advice =~ s/\s+$//;
@@ -226,31 +227,33 @@ perl -I "$LIB_DIR" -MCCR::Findings=:all -Mutf8 -MEncode=decode,encode,encode_utf
                     : length($title)                    ? $title
                     :                                     $advice;
 
-    # 位置 = 第一条 `- 文件：` 行；支持 path:N / path:N-M / 全角冒号；无行号时仅保留 uri。
-    my ($have_loc, $loc_raw) = (0, "");
-    for my $bl (@body) {
-      next unless $bl =~ /^-\s*文件：\s*(.*)$/;
-      $loc_raw = $1; $have_loc = 1; last;
-    }
+    # 位置 = 第一条位置行：批次清单「- 文件：」走严格口径（整体 path:N / path:N-M，
+    # 与历史行为一致；无行号时原值作文件级 uri），单 agent 报告「**位置**：」走
+    # 宽容口径（最左锚 → 路径样开头 token；纯自由文本位置不留 uri）。种类与原始值
+    # 提取统一在 first_location，锚解析统一在 parse_location_anchor。
+    my ($loc_raw, $loc_kind) = first_location(@body);
+    my $have_loc = length($loc_raw) ? 1 : 0;
     my ($uri, $start_line, $end_line) = ("", 0, 0);
     if ($have_loc) {
-      my $v = $loc_raw;
-      $v =~ s/^\s+//;
-      $v =~ s/\s+$//;
-      if (length $v) {
-        if    ($v =~ /^(.*):(\d+)-(\d+)$/)  { ($uri, $start_line, $end_line) = ($1, $2, $3); }
-        elsif ($v =~ /^(.*)：(\d+)-(\d+)$/) { ($uri, $start_line, $end_line) = ($1, $2, $3); }
-        elsif ($v =~ /^(.*):(\d+)$/)        { ($uri, $start_line) = ($1, $2); }
-        elsif ($v =~ /^(.*)：(\d+)$/)       { ($uri, $start_line) = ($1, $2); }
-        else                                { $uri = $v; }
-        $uri =~ s/^\s+//;
-        $uri =~ s/\s+$//;
+      my ($p, $s, $e) = parse_location_anchor($loc_raw, $loc_kind eq "star");
+      if (defined $p) {
+        $uri = $p;
+        $start_line = $s + 0 if defined $s;
+        $end_line = $e + 0 if defined $e;
+      } elsif ($loc_kind eq "dash") {
+        $uri = $loc_raw;   # 批次清单的文件级位置：按原值保留 uri（历史行为）
       }
     }
 
     # 指纹：finding_fingerprint（发现内核唯一实现，与 merge 去重键同公式；
-    # 维度缺失时指纹内为空串，不代入 unknown-dimension）。
+    # 维度缺失时指纹内为空串，不代入 unknown-dimension）。批次清单行沿用同轮路径
+    # 口径 first_location_path（与 merge 去重逐字节一致）；单 agent「**位置**：」行
+    # 取宽容口径解析出的路径，避免自由括注/多锚文字进入指纹身份。
     my $fp_path = first_location_path(@body);
+    if ($loc_kind eq "star") {
+      my ($ap) = parse_location_anchor($loc_raw, 1);
+      $fp_path = $ap if defined $ap;
+    }
     my @ev = evidence_lines(@body);
     my $evid = @ev ? join("\n", @ev) : "";
     my $fp = finding_fingerprint($fp_path, $dim, $evid);

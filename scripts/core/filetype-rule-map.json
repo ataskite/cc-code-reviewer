@@ -17,6 +17,7 @@
     {"pattern": "**/{openapi,swagger}.{json,yml,yaml}", "checklist": "openapi-spec", "enabled": true},
     {"pattern": "**/package.json", "checklist": "npm-package", "enabled": true},
     {"pattern": "**/{settings,urls}.py", "checklist": "django-core", "enabled": true},
-    {"pattern": "**/{requirements*.txt,pyproject.toml}", "checklist": "python-deps", "enabled": true}
+    {"pattern": "**/{requirements*.txt,pyproject.toml}", "checklist": "python-deps", "enabled": true},
+    {"pattern": "**/*.sql", "checklist": "sql", "enabled": true}
   ]
 }

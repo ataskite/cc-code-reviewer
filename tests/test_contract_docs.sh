@@ -1303,7 +1303,7 @@ grep -q 'python)   LOC_LABEL="Python 行数"' "$ROOT_DIR/scripts/core/show-batch
 grep -q 'Python 1.1' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须标注版本 Python 1.1" >&2; exit 1; }
 
 # Java / 前端框架版本页脚
-grep -q '本手册版本：5.7' "$ROOT_DIR/references/languages/java/review-framework.md" || { echo "FAIL: Java 框架必须标注版本 5.7" >&2; exit 1; }
+grep -q '本手册版本：5.8' "$ROOT_DIR/references/languages/java/review-framework.md" || { echo "FAIL: Java 框架必须标注版本 5.7" >&2; exit 1; }
 grep -q '本手册版本：前端 2.7' "$FE_FRAMEWORK" || { echo "FAIL: 前端框架必须标注版本 前端 2.7" >&2; exit 1; }
 
 # 安全设计审查必须由模型基于关联代码推理不变量；脚本只提供结构上下文，
@@ -1452,3 +1452,64 @@ require_literal "$ROOT_DIR/README.md" "tests/evals/node-security/" "README must 
 require_literal "$ROOT_DIR/README.md" "compare-eval-report.pl" "README must name the eval comparator"
 require_literal "$ROOT_DIR/README.md" "不外推真实仓库检出率" "README must scope eval records to fixture-level evidence"
 require_match "README must link the eval protocol README" 'tests/evals/node-security/README\.md' "$ROOT_DIR/README.md"
+
+# ===== v1.7.3: 需求文件背景 / 行为变更披露 / 增量变更行对照 / 文件级定位 / SQL 清单 / 双格式位置解析 =====
+# （吸收自 OpenCodeReview cf64e70..d4f568f：--background-file、delegate 内联行为影响分析、
+#   comparison-side code access、错位发现 review-only 口径、SQL 规则；并修复我方 mark-repeat/SARIF
+#   只认「- 文件：」行导致单 agent 增量报告静默失效的缺陷。）
+# SKILL 业务背景采集：需求/规格文件入口走确定性脚本，路径未带时追加条件 INTERACT，fail-open 披露。
+require_literal "$SKILL_FILE" "使用需求/规格文件" "skill must offer the requirements-file background option"
+require_match "skill must read the background file through the deterministic script" 'scripts/core/read-review-background\.sh" "<用户输入的路径>" "\$BACKGROUND_CONTENT_FILE" "\$PROJECT_DIR"' "$SKILL_FILE"
+require_literal "$SKILL_FILE" "再追加一次条件 INTERACT（文件路径采集" "skill must ask for the path when the file option comes without one"
+require_literal "$SKILL_FILE" "BACKGROUND_FILE_STATUS=OK" "skill must branch on the reader's status contract"
+require_literal "$SKILL_FILE" "不得凭目测跳过" "skill must not eyeball file limits"
+require_literal "$SKILL_FILE" "业务背景来源：" "skill must disclose background file source in the final summary"
+require_literal "$SKILL_FILE" "业务背景文件未读取" "skill must fail-open disclose unreadable background files"
+require_literal "$SKILL_FILE" "16. [附业务背景-需求文件] \`core/read-review-background.sh\`" "skill call-order lists must register the background reader"
+test -f "$ROOT_DIR/tests/core/test_core_read_review_background.sh" || { echo "FAIL: 背景文件读取契约测试缺失" >&2; exit 1; }
+# 读取脚本的两个上限是 SKILL/AGENTS 文档同时声明的字面量，改动必须同步。
+require_literal "$ROOT_DIR/scripts/core/read-review-background.sh" 'my $MAX_BYTES = 1048576;' "background reader must keep the 1 MiB raw cap"
+require_literal "$ROOT_DIR/scripts/core/read-review-background.sh" 'my $MAX_CHARS = 8000;' "background reader must keep the 8000-char cap"
+# 三个审查 agent：行为变更评估（独立条目、fast 不执行）、增量变更行对照与归属标注、需求编号对照、文件级位置兜底。
+for AGENT in "$ROOT_DIR/agents/cc-code-reviewer.md" "$ROOT_DIR/agents/cc-code-reviewer-frontend.md" "$ROOT_DIR/agents/cc-code-reviewer-python.md"; do
+  require_literal "$AGENT" "行为变更评估（增量专用，fast 模式不执行）" "review agents must scope behavior-change assessment to non-fast incremental reviews"
+  require_literal "$AGENT" "重大行为变更" "behavior-change assessment must define material behavior changes"
+  require_literal "$AGENT" "变更前 → 变更后" "behavior-change assessment must require before/after wording"
+  require_literal "$AGENT" "行为变更披露」小节（\`### 行为变更-N | …\` 独立条目" "intentional behavior changes must be standalone entries, not P-level issues"
+  require_literal "$AGENT" "增量变更行定位与旧侧对照（增量专用）" "review agents must get changed lines and the base side"
+  require_literal "$AGENT" '--no-pager diff --no-ext-diff --no-textconv --no-color <base_ref>..<head_ref> -- "<path>"' "per-file diff must use the safe command form"
+  require_literal "$AGENT" '--no-pager show <base_ref>:<path>' "base-side read must use the frozen base ref"
+  require_literal "$AGENT" "（本次变更引入）" "agents must label findings introduced by the change"
+  require_literal "$AGENT" "（存量问题）" "agents must label pre-existing findings"
+  require_literal "$AGENT" "需求/验收标准条目" "review agents must map requirement IDs to findings"
+  require_literal "$AGENT" "行号无法钉准时降级为文件级" "review agents must degrade to file-level position when line cannot be pinned"
+  if grep -qF "以 P3 建议级别输出" "$AGENT"; then
+    echo "FAIL: $AGENT: 行为变更不得以 P3 问题条目输出（与报告格式规范的独立 行为变更-N 条目矛盾）" >&2
+    exit 1
+  fi
+done
+# 报告格式：行为变更披露小节 + 增量归属标注 + 文件级位置口径（版本 5.8 同步由既有断言守护）。
+require_literal "$ROOT_DIR/references/report-format.md" "🔄 行为变更披露（仅增量审查，有内容时输出）" "report format must define the behavior-change disclosure section"
+require_literal "$ROOT_DIR/references/report-format.md" "不得输出空节或凑数条目" "behavior-change section must omit empty sections"
+require_literal "$ROOT_DIR/references/report-format.md" "### 行为变更-N | {一句话变更摘要}" "behavior-change entries must use their own heading namespace"
+require_literal "$ROOT_DIR/references/report-format.md" "增量归属标注" "report format must define the incremental attribution marker"
+require_literal "$ROOT_DIR/references/report-format.md" "文件级位置口径" "report format must define the file-level position rule"
+# SQL 专项清单：映射 + 文档 + Java collector 伴随可达（完整守护在 test_core_filetype_rule_map.sh）。
+require_literal "$ROOT_DIR/scripts/core/filetype-rule-map.json" '"checklist": "sql"' "filetype map must reference the sql checklist"
+require_literal "$ROOT_DIR/scripts/languages/java/collect-source-files.sh" "-name '*.sql'" "java collector companions must whitelist sql files"
+require_literal "$ROOT_DIR/scripts/languages/java/collect-source-files.sh" "! -path '*/src/test/*'" "java collector must not collect test-resource sql"
+for DOC in "$AGENTS_FILE" "$CLAUDE_FILE"; do
+  require_literal "$DOC" "共 12 份清单" "AGENTS/CLAUDE must state 12 filetype checklists"
+  require_literal "$DOC" "read-review-background.sh" "AGENTS/CLAUDE must document the background reader script"
+  require_literal "$DOC" "增量变更行定位与旧侧对照" "AGENTS/CLAUDE must document incremental diff/base-side access"
+done
+# 双格式位置解析：三脚本必须走发现内核共享实现。
+require_literal "$ROOT_DIR/scripts/core/lib/CCR/Findings.pm" "sub first_location {" "finding kernel must own dual-format location extraction with line kind"
+require_literal "$ROOT_DIR/scripts/core/lib/CCR/Findings.pm" "sub parse_location_anchor" "finding kernel must own location anchor parsing (strict for batch lists, lenient for single-agent reports)"
+for CONSUMER in "$ROOT_DIR/scripts/core/mark-repeat-findings.sh" "$ROOT_DIR/scripts/core/export-sarif.sh" "$ROOT_DIR/scripts/core/compare-review-reports.sh"; do
+  require_literal "$CONSUMER" "first_location(" "report post-processors must use the shared dual-format extractor"
+  require_literal "$CONSUMER" "parse_location_anchor(" "report post-processors must use the shared anchor parser"
+done
+require_literal "$ROOT_DIR/scripts/core/export-sarif.sh" '(?:-\s*建议|\*\*建议\*\*)' "SARIF advice extraction must accept both advice-line forms"
+# 增量预扫描中文路径显示。
+require_literal "$ROOT_DIR/scripts/core/prepare-incremental.sh" "core.quotepath=false" "incremental preview must disable git path quoting"

@@ -444,4 +444,59 @@ for COVERAGE in "$D/run-missing-reused.json" "$D/run-wrong-reused.json" "$D/revi
   expect_line '^COMPARE_NOT_REVIEWED=0$' "$OUT" "s16"
 done
 
-echo "PASS: core compare-review-reports 全部 16 组契约"
+# 17) 真实报告尾注宽容（双格式 + 变体「同类」尾注）：单 agent 报告「**位置**：」与
+#     变体聚合尾注（同类仅此一处 / 同类问题共 1 处，即该唯一查询点）必须与干净
+#     路径同身份匹配——历史上严格形式只剥「（同类问题共N处）」导致真实报告误判新增。
+D="$TMP_DIR/s17"; mkdir -p "$D"
+cat > "$D/prev.md" <<'MD'
+### P1 | [维度4] 变体尾注-严格
+**位置**：src/Auth.java:45（同类问题共3处）
+**证据**：
+```java
+router.get("/pay", handler);
+```
+
+### P1 | [维度3] 变体尾注-仅此一处
+**位置**：src/Perf.java:60（同类仅此一处）
+**证据**：
+```java
+for (Item i : items) { dao.load(i.getId()); }
+```
+
+### P1 | [维度2] 变体尾注-长括注
+**位置**：src/Combo.java:38（同类问题共 1 处，即该唯一查询点）
+**证据**：
+```java
+client.post(body);
+```
+MD
+cat > "$D/curr.md" <<'MD'
+### P1 | [维度4] 变体尾注-严格
+**位置**：src/Auth.java:45（同类问题共5处）
+**证据**：
+```java
+router.get("/pay", handler);
+```
+
+### P1 | [维度3] 变体尾注-仅此一处
+**位置**：src/Perf.java:60（同类仅此一处）
+**证据**：
+```java
+for (Item i : items) { dao.load(i.getId()); }
+```
+
+### P1 | [维度2] 变体尾注-长括注
+**位置**：src/Combo.java:38（同类问题共 1 处，即该唯一查询点）
+**证据**：
+```java
+client.post(body);
+```
+MD
+OUT="$(bash "$SCRIPT" "$D/curr.md" "$D/prev.md")"
+expect_line '^COMPARE_CURR_FINDINGS=3$' "$OUT" "s17"
+expect_line '^COMPARE_PREV_FINDINGS=3$' "$OUT" "s17"
+expect_line '^COMPARE_PERSISTING=3$' "$OUT" "s17"
+expect_line '^COMPARE_NEW=0$' "$OUT" "s17"
+expect_line '^COMPARE_RESOLVED=0$' "$OUT" "s17"
+
+echo "PASS: core compare-review-reports 全部 17 组契约"

@@ -54,6 +54,8 @@ collect_companions() {
               -name 'application*' -o -name 'bootstrap*' -o -name '*logback*' \
               -o -name 'log4j2*' -o -name '*apper*.xml' -o -name '*dao*.xml' \
               -o -name 'swagger.*' -o -name 'openapi.*' \) \) \
+         -o \( -name '*.sql' -a ! -path '*/src/test/*' \
+              -a \( -path '*/src/main/resources/*' -o -path '*/db/*' -o -path '*/sql/*' \) \) \
        \) -print \) 2>/dev/null
 }
 
