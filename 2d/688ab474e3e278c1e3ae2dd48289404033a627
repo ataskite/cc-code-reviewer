@@ -1,0 +1,28 @@
+CHANGELOG.md
+  h_db6a30ab34bcd6 19
+tests/core/test_core_lib_common.sh
+  h_db6a30ab34bcd6 7-12
+tests/core/test_core_prepare_review_input.sh
+  h_db6a30ab34bcd6 7-12
+tests/core/test_core_review_protocol.sh
+  h_db6a30ab34bcd6 8-13
+tests/test_phase2_git_branches.sh
+  h_db6a30ab34bcd6 8-13
+tests/test_phase5_preview_recent_commits.sh
+  h_db6a30ab34bcd6 8-13
+tests/test_phase8_prepare_fix_workspace.sh
+  h_db6a30ab34bcd6 9-14
+tests/test_phase9_collect_fix_metadata.sh
+  h_db6a30ab34bcd6 9-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2d688ab474e3e278c1e3ae2dd48289404033a627",
+  "prompts": {},
+  "humans": {
+    "h_db6a30ab34bcd6": {
+      "author": "ataskite <sogo1986@gmail.com>"
+    }
+  }
+}
