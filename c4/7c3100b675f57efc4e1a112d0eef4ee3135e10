@@ -1,0 +1,24 @@
+docs/releases/v1.7.3.md
+  s_46f8ac394e7275::t_95e13b7302c357 1-34
+tests/test_phase5_prepare_incremental.sh
+  s_46f8ac394e7275::t_17d2c26c29e058 8-13
+README.md
+  s_46f8ac394e7275::t_132e154c035fca 147
+  s_46f8ac394e7275::t_a975d257288dd7 144-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c47c3100b675f57efc4e1a112d0eef4ee3135e10",
+  "prompts": {},
+  "sessions": {
+    "s_46f8ac394e7275": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_2a2a4d6a-fe26-4a30-bac7-4e6d1369f853",
+        "model": "unknown"
+      },
+      "human_author": "ataskite <sogo1986@gmail.com>"
+    }
+  }
+}
