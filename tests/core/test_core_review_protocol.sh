@@ -5,6 +5,12 @@ ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/core-review-protocol.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# 本机可能装有监听 git 事件的异步守护进程（如 trace2 集成的 git-ai），会在提交后
+# 往仓库异步写 refs/notes/ai，与测试退出时的 rm -rf 竞争，偶发「目录非空」清理失败。
+# 测试仓库一律忽略全局/系统 git 配置：行为完全由测试内的局部配置决定（git >= 2.32）。
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_SYSTEM=/dev/null
+
 # P0: incremental input must freeze refs, selected paths and content identity.
 REPO="$TMP_DIR/repo"; mkdir -p "$REPO/src"; cd "$REPO"
 git init -q; git config user.email test@example.com; git config user.name test
