@@ -1,0 +1,32 @@
+references/languages/python/review-framework.md
+  s_2e0995222c4533::t_16f42d720aea2d 114
+tests/test_contract_docs.sh
+  s_2e0995222c4533::t_2cf79cf10031b8 1155-1158
+README.md
+  s_2e0995222c4533::t_c15183228a987d 123
+references/languages/java/review-framework.md
+  s_2e0995222c4533::t_10c5d94446843c 209-210
+  s_2e0995222c4533::t_9f8d5c550ed626 251
+CHANGELOG.md
+  s_2e0995222c4533::t_9b1a5d11bbebc5 7
+AGENTS.md
+  s_2e0995222c4533::t_bec3ff8faad622 338
+CLAUDE.md
+  s_2e0995222c4533::t_a54734b22ce559 338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.16",
+  "base_commit_sha": "b8490d832f60e080e0bec550341727de07711db9",
+  "prompts": {},
+  "sessions": {
+    "s_2e0995222c4533": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_18d77b0f-7904-4fe7-9ab8-7a191905b20c",
+        "model": "unknown"
+      },
+      "human_author": "江琨 <kun.jiang@msxf.com>"
+    }
+  }
+}
