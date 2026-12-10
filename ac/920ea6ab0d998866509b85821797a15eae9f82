@@ -1,0 +1,33 @@
+runtime/contract.md
+  s_c2109ae7c0c2b6::t_d68bf999ad48db 91
+skills/cc-code-reviewer/SKILL.md
+  s_3ff16b228e86bb::t_f84078892db074 434
+  s_c2109ae7c0c2b6::t_80529fb5ae85d7 435
+  s_c2109ae7c0c2b6::t_9483b5057a7222 801
+CHANGELOG.md
+  s_c2109ae7c0c2b6::t_0f28d5d8f9ec4f 3-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.16",
+  "base_commit_sha": "ac920ea6ab0d998866509b85821797a15eae9f82",
+  "prompts": {},
+  "sessions": {
+    "s_3ff16b228e86bb": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_dd69d4ad-3989-46f8-b598-b03576869cb8",
+        "model": "unknown"
+      },
+      "human_author": "江琨 <kun.jiang@msxf.com>"
+    },
+    "s_c2109ae7c0c2b6": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_08f790f7-5bce-4fbd-9edb-df7727f0658d",
+        "model": "unknown"
+      },
+      "human_author": "江琨 <kun.jiang@msxf.com>"
+    }
+  }
+}
