@@ -1152,6 +1152,9 @@ grep -q '跨环境凭证复用' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架�
 grep -q '对象存储与预签名' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖对象存储与预签名（v1.8.0）" >&2; exit 1; }
 grep -q '账号状态与会话联动' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖账号状态与会话联动（v1.8.0）" >&2; exit 1; }
 grep -q 'RAG 删除后可见性' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖 RAG 删除后可见性与条目级权限（v1.8.0）" >&2; exit 1; }
+grep -q 'TLS 与证书校验' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖 TLS 与证书校验（v1.8.0 映射薄点补齐）" >&2; exit 1; }
+grep -q 'GraphQL 字段级授权' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖 GraphQL 字段级授权（v1.8.0 映射薄点补齐）" >&2; exit 1; }
+grep -q '业务状态机是否防跳过' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖业务状态机跳转（v1.8.0 映射薄点补齐）" >&2; exit 1; }
 # node-rules 必须覆盖 BFF/Node 侧四条（v1.8.0）
 grep -q 'WebSocket / SSE 订阅授权' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖 WebSocket/SSE 订阅授权（v1.8.0）" >&2; exit 1; }
 grep -q 'OIDC / OAuth2 联合登录' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖 OIDC/OAuth2 联合登录（v1.8.0）" >&2; exit 1; }
@@ -1214,6 +1217,7 @@ grep -q '异步导出/导入任务' "$PY_FRAMEWORK" || { echo "FAIL: Python 框�
 grep -q '自研签名与防重放' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖自研签名与防重放（v1.8.0）" >&2; exit 1; }
 grep -q '账号状态与会话联动' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖账号状态与会话联动（v1.8.0）" >&2; exit 1; }
 grep -q '对象存储与预签名' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖对象存储与预签名（v1.8.0）" >&2; exit 1; }
+grep -q 'XML 外部实体（XXE）' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖 XXE（v1.8.0 映射薄点补齐）" >&2; exit 1; }
 # Python 框架必须包含类型安全维度
 grep -q "类型安全" "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须包含类型安全维度" >&2; exit 1; }
 # Python 框架必须声明 12 维度

@@ -111,6 +111,7 @@
 - **授权面差分反例**：Security 模式完成逐文件阅读后，按统一 Security 框架再次核对同角色异对象、低权限高功能、跨租户、对象属性、批量/嵌套资源和替代执行路径；permission class、dependency、decorator、queryset/helper 名称只能作为线索，必须追到真实控制流与查询约束
 - **secrets 硬编码**：API key/token/密码直接写在源码、`.env` 提交到版本库、secret 写入日志
 - **路径穿越**：用户输入拼路径未规范化（`os.path.join` + `..`）、`open(user_path)` 未校验根目录
+- **XML 外部实体（XXE）**：`lxml`/`xml.etree` 解析不可信 XML 未禁外部实体与 DTD（应换 defusedxml 或显式关闭 external entity）
 - **SSRF**：用户可控 URL（经任意 HTTP 客户端：`requests`/`httpx`/`aiohttp`/`urllib` 或自封装 client）访问内网/云元数据地址，未做协议与域名白名单；URL 可控性需跨文件追溯，不得仅凭变量名判断
 - **XSS（Django 模板）**：`mark_safe`/`|safe` 过滤器渲染用户输入、Jinja2 `autoescape` 关闭
 - **缓存副本越权**：`cache_page`/per-view 缓存用于登录态视图且键未含用户维度（跨用户命中）、DRF 自定义缓存跨用户复用、敏感响应缺 `Cache-Control: private/no-store`
