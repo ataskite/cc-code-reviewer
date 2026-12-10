@@ -1,0 +1,33 @@
+AGENTS.md
+  s_2e0995222c4533::t_bec3ff8faad622 338
+references/languages/java/review-framework.md
+  s_2e0995222c4533::t_9f8d5c550ed626 251
+  s_2e0995222c4533::t_10c5d94446843c 209-210
+CHANGELOG.md
+  s_2e0995222c4533::t_9b1a5d11bbebc5 7
+tests/test_contract_docs.sh
+  s_2e0995222c4533::t_37562a12fd9a34 1220
+  s_2e0995222c4533::t_2cf79cf10031b8 1155-1157
+references/languages/python/review-framework.md
+  s_2e0995222c4533::t_16f42d720aea2d 114
+CLAUDE.md
+  s_2e0995222c4533::t_a54734b22ce559 338
+README.md
+  s_2e0995222c4533::t_c15183228a987d 123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.16",
+  "base_commit_sha": "400f89459dfff2e53e16c01dba55491f29f2002f",
+  "prompts": {},
+  "sessions": {
+    "s_2e0995222c4533": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_18d77b0f-7904-4fe7-9ab8-7a191905b20c",
+        "model": "unknown"
+      },
+      "human_author": null
+    }
+  }
+}
