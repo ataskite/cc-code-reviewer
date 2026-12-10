@@ -1,0 +1,73 @@
+AGENTS.md
+  s_2e0995222c4533::t_60bd373104007f 338
+references/security/enterprise-security-framework.md
+  s_2e0995222c4533::t_6f05eb54f46b8f 3
+  s_2e0995222c4533::t_64f50c72d65a15 112
+  s_2e0995222c4533::t_cf675511eb54fb 93
+  s_2e0995222c4533::t_2c5e390f3a335e 51-52
+  s_2e0995222c4533::t_0d68d0df8f504d 99
+  s_2e0995222c4533::t_8823c03e4d6e57 88
+  s_2e0995222c4533::t_38955a25957bd8 53
+  s_2e0995222c4533::t_cb3c5a332cca38 80
+  s_2e0995222c4533::t_b9f64ae7acbff1 79
+CLAUDE.md
+  s_2e0995222c4533::t_60bd373104007f 338
+references/report-format.md
+  s_2e0995222c4533::t_70590dbb3353eb 342
+CHANGELOG.md
+  s_2e0995222c4533::t_bf52fb9942d1b1 5-6,8
+  s_2e0995222c4533::t_0d8c03c6035764 7
+tests/test_contract_docs.sh
+  s_2e0995222c4533::t_84cc6ab03d241b 1152-1154
+  s_2e0995222c4533::t_d1d6dfe25d3a82 1209-1214
+  s_2e0995222c4533::t_507c1703d55734 1131-1137,1140-1151,1155-1159,1161-1163
+  s_2e0995222c4533::t_8f98a2e5fd3b45 1345,1348-1349
+  s_2e0995222c4533::t_35eb38016a83eb 1160
+  s_2e0995222c4533::t_51ecea1264e392 1173
+  s_2e0995222c4533::t_64032fcb708e91 1215-1216
+  s_2e0995222c4533::t_d2b4e69769c021 1138-1139
+references/review-checklists/django-core.md
+  s_2e0995222c4533::t_79d3948c523382 8
+references/languages/frontend/node-rules.md
+  s_2e0995222c4533::t_1818ce6c46ee3c 20-22
+  s_2e0995222c4533::t_be77082ad81f9d 23-24
+references/languages/python/review-framework.md
+  s_2e0995222c4533::t_bf70164b473a8b 116-118
+  s_2e0995222c4533::t_e51bce1d4d298c 201
+  s_2e0995222c4533::t_a568adadaa7269 202
+  s_2e0995222c4533::t_aab0b63a120936 119-120
+  s_2e0995222c4533::t_42087129366f33 109-110
+references/languages/java/review-framework.md
+  s_2e0995222c4533::t_ce10692afb621d 186
+  s_2e0995222c4533::t_d9d5dcdd7181f0 198
+  s_2e0995222c4533::t_62960670fab2f5 197
+  s_2e0995222c4533::t_e38d541c094392 176-177
+  s_2e0995222c4533::t_772645a0c1da89 531-532
+  s_2e0995222c4533::t_628507b27d85fb 230
+  s_2e0995222c4533::t_91f8a1df130bc5 208
+  s_2e0995222c4533::t_b3ce1a939f9692 241
+  s_2e0995222c4533::t_6bb155f4879ea8 206-207
+references/review-checklists/spring-config.md
+  s_2e0995222c4533::t_a6c4a85d814787 13
+README.md
+  s_2e0995222c4533::t_0157627c6b5f22 123
+references/languages/frontend/review-framework.md
+  s_2e0995222c4533::t_c37424345e3a97 92
+  s_2e0995222c4533::t_1799075b672483 178-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.16",
+  "base_commit_sha": "6b783d85603a225ec2b89d0b50d795ffb13bfce7",
+  "prompts": {},
+  "sessions": {
+    "s_2e0995222c4533": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_18d77b0f-7904-4fe7-9ab8-7a191905b20c",
+        "model": "unknown"
+      },
+      "human_author": "江琨 <kun.jiang@msxf.com>"
+    }
+  }
+}
