@@ -89,6 +89,7 @@
 - **授权面差分反例**：Security 模式下，Node/BFF 需按统一 Security 框架完成授权面二次扫描；浏览器端只登记可见入口、对象标识和敏感字段线索，不能据此证明后端已授权
 - **不安全 URL 拼接**：SSRF 向量（前端→BFF/Node）——query/body 的 url、fullUrl、path、callback、webhook 等用户可控字段进入服务端 HTTP 客户端（http.request/axios/superagent 等）前必须白名单校验协议与 host；`rb.origin ? rb.url : host+url` 的任意 origin 分支是 SSRF 直通；只挡 Host 头不够（`@` userinfo、协议相对 URL、重定向均可绕过），目标 host 白名单才是有效缓解；BFF 中继层出口头负面清单见 node-rules.md「BFF 中继层负面清单」（IMA 事件实证）
 - **Node 注入面**：原型污染（深合并消化请求对象）、命令注入（child_process）、路径穿越（sendFile/fs 路径拼接）、SSTI、NoSQL 操作符注入、不安全反序列化、ReDoS——检测特征与正解见 node-rules.md「Node 服务端注入与危险 API 负面清单」；命中即安全问题候选，证据闭合时按「注入与 RCE 直通定级」定 P0
+- **缓存与订阅通道越权（BFF/Node）**：敏感响应缓存键缺用户/租户维度（内存/Redis 缓存与 HTTP 缓存头均查，敏感接口需 `Cache-Control: private/no-store`）；WebSocket/SSE 握手鉴权缺失、房间/订阅归属未校验、断连重连后旧订阅未失效；异步导出任务与临时文件下载归属——检测特征与正解见 node-rules.md；缓存/订阅层授权依赖外部组件无法闭合时归待确认
 - **CSRF**：cookie 会话的 BFF/Node 状态变更端点（POST/PUT/DELETE/PATCH）必须有 SameSite Cookie 或 CSRF token 双重提交校验；纯 Authorization Bearer 头鉴权且无 cookie 会话时可豁免（须给出无 cookie 会话的证据，不得默认豁免）
 - **tabnabbing**：`window.open` 或 `target="_blank"` 打开外部/不可信链接未带 `rel="noopener noreferrer"`——被打开页面可经 `window.opener` 反向操纵原页面（钓鱼跳转）
 - **mXSS 与 DOM clobbering**：EOL 框架版本的模板编译器（Vue 2 系列 CVE-2024-6783 类）与过期 sanitizer（DOMPurify 历史 bypass CVE-2025-26791 类）会使「已净化」内容在重新解析时变异执行；HTML `id`/`name` 属性可 clobber 全局引用（`document.implementation` 等）使 sanitizer 判定失效——不得默认 sanitizer/编译器版本可信，须对照 lockfile 版本核查
@@ -174,5 +175,5 @@
 
 ---
 
-*本手册版本：前端 2.7（React + Vue2/Vue3 + Node，12 维度独立集；维度 12 仅 deep 启用；v1.7.1 补 CSRF/tabnabbing/mXSS 与 DOM clobbering/Node 注入面；v1.7.1 补弱算法 A04 与安全事件审计日志 A09）*
-*最后更新：2026-09-20*
+*本手册版本：前端 2.8（React + Vue2/Vue3 + Node，12 维度独立集；维度 12 仅 deep 启用；v1.7.1 补 CSRF/tabnabbing/mXSS 与 DOM clobbering/Node 注入面；v1.7.1 补弱算法 A04 与安全事件审计日志 A09；v1.8.0 补 BFF 缓存副本与 WebSocket/SSE 订阅通道越权）*
+*最后更新：2026-12-10*

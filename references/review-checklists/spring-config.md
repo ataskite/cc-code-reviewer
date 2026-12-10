@@ -10,3 +10,4 @@
 - 核对连接池参数合理性：hikari maximum-pool-size/druid initialSize-maxActive 与实例规格匹配、缺 max-lifetime 导致的连接僵死
 - 检查 bootstrap/Nacos/Apollo 配置中心地址与凭据是否硬编码内网明文且缺传输加密说明
 - 验证 session/cookie 与 CORS 配置：cookie 缺 HttpOnly/Secure、allowedOrigins="*" 与 allowCredentials=true 并存的高危组合
+- 核对多环境配置漂移（v1.8.0）：比对 application-{dev/test/prod}.yml（含 bootstrap/Nacos/Apollo 各环境命名空间）间 datasource/redis/mq/第三方 secret 是否复用——测试与生产同凭证即候选（测试面成为生产攻击跳板）；非生产凭证可触达生产数据按高危候选处理

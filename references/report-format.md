@@ -339,7 +339,7 @@ Node/BFF 新增 HOSTROUTE / PROXYCAP / JWTAUTH / PROXYTRUST 四条适用控制�
 - 3 个关键行动项
 
 **审查人**: cc-code-reviewer Agent
-**报告版本**: 5.8
+**报告版本**: 5.9
 **审查模式**: [fast / standard / deep / security]
 **模型档位**: [inherit / economy / balanced / maximum]
 

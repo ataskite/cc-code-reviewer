@@ -106,11 +106,18 @@
 - **认证与授权缺失**：视图/路由/DRF viewset 缺鉴权装饰器或权限类、`@action` 未设 `permission_classes`、依赖全局配置但新接口未继承
 - **对象级越权（IDOR）**：`Model.objects.get(id=...)`/`get_object_or_404` 未带 owner 过滤、queryset 未按当前用户/归属字段过滤、DRF 未重写 `get_queryset` 限定范围
 - **多租户隔离**：queryset/写入未按租户/组织标识过滤、租户字段可被前端伪造、跨租户读写
+- **WebSocket / SSE 授权**：Django Channels consumer 未校验 `scope["user"]` 或仅在 connect 时校验一次、FastAPI WebSocket 未用依赖注入鉴权、订阅组/房间归属缺失、断连重连后旧订阅失效
+- **联合登录（OIDC/OAuth2）**：state/nonce 未校验或未绑定会话、redirect_uri 通配、第三方身份绑定本地账号无归属决策（django-allauth/authlib 配置与自定义回调）
 - **授权面差分反例**：Security 模式完成逐文件阅读后，按统一 Security 框架再次核对同角色异对象、低权限高功能、跨租户、对象属性、批量/嵌套资源和替代执行路径；permission class、dependency、decorator、queryset/helper 名称只能作为线索，必须追到真实控制流与查询约束
 - **secrets 硬编码**：API key/token/密码直接写在源码、`.env` 提交到版本库、secret 写入日志
 - **路径穿越**：用户输入拼路径未规范化（`os.path.join` + `..`）、`open(user_path)` 未校验根目录
 - **SSRF**：用户可控 URL（经任意 HTTP 客户端：`requests`/`httpx`/`aiohttp`/`urllib` 或自封装 client）访问内网/云元数据地址，未做协议与域名白名单；URL 可控性需跨文件追溯，不得仅凭变量名判断
 - **XSS（Django 模板）**：`mark_safe`/`|safe` 过滤器渲染用户输入、Jinja2 `autoescape` 关闭
+- **缓存副本越权**：`cache_page`/per-view 缓存用于登录态视图且键未含用户维度（跨用户命中）、DRF 自定义缓存跨用户复用、敏感响应缺 `Cache-Control: private/no-store`
+- **异步导出/导入任务**：任务 ID/生成文件归属校验缺失（水平越权下载他人导出）、临时链接有效期、`pandas`/`openpyxl` 导入解析；CSV 导出未对 `=`/`+`/`-`/`@` 开头单元格做公式前缀转义
+- **自研签名与防重放**：无密钥拼接签名（客户端可自行计算）不是授权证据；时间戳窗口/nonce 服务端逐请求校验缺失；网关透传头（来源 IP/XFF）直接当身份依据
+- **账号状态与会话联动**：禁用/注销/降权后已签发 token 不失效、敏感操作不复查账号当前状态
+- **对象存储与预签名**：boto3/oss2/minio 预签名 URL 有效期过长且不可撤销、签名参数客户端可控；直传绕过服务端类型/大小/归属校验
 - **依赖漏洞（OWASP 2025 A03）**：lockfile 未提交、未运行 `pip-audit`/`safety`、`postinstall` 等价物（`setup.py` 的恶意钩子）、provenance 缺失
 - **CSP**：Django CSP 头未配置、`X-Content-Type-Options`/`X-Frame-Options` 缺失
 - **依赖风险结论规则**：见下文专节
@@ -191,5 +198,5 @@
 
 ---
 
-*本手册版本：Python 1.1（Django + FastAPI + 通用 Python，12 维度独立集）*
-*最后更新：2026-08-14*
+*本手册版本：Python 1.2（Django + FastAPI + 通用 Python，12 维度独立集；v1.8.0 补 WebSocket/SSE 授权、联合登录、缓存副本越权、异步导出/导入任务、自研签名与防重放、账号状态与会话联动、对象存储与预签名）*
+*最后更新：2026-12-10*

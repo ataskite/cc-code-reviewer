@@ -1128,6 +1128,39 @@ grep -q 'NoSQL' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖 NoSQL 
 grep -q '反序列化' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖不安全反序列化" >&2; exit 1; }
 grep -q '弱算法' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖弱算法与不安全随机（v1.7.1）" >&2; exit 1; }
 grep -q '审计日志' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖安全审计日志缺失（v1.7.1）" >&2; exit 1; }
+# 安全规则扩展契约（v1.8.0）：长连接/联合登录/缓存副本/异步任务/自研签名/跨环境漂移六个检查方向
+# 企业级 Security 框架（权威层）必须覆盖全部六方向
+for security_v18_term in \
+  "WebSocket / SSE 长连接入口" \
+  "OIDC / OAuth2 联合登录" \
+  "缓存与搜索副本越权" \
+  "异步导出/导入任务" \
+  "对象存储与预签名" \
+  "账号状态与会话联动" \
+  "自研 API 签名与防重放" \
+  "跨环境配置漂移"; do
+  require_literal "$SECURITY_FRAMEWORK_FILE" "$security_v18_term" "enterprise Security framework missing v1.8.0 contract: $security_v18_term"
+done
+# Java 框架必须提供六方向的实现映射（v1.8.0）
+JAVA_RULES_FILE="$ROOT_DIR/references/languages/java/review-framework.md"
+grep -q 'WebSocket / SSE 长连接授权' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖 WebSocket/SSE 长连接授权（v1.8.0）" >&2; exit 1; }
+grep -q '联合登录（OIDC / OAuth2）' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖联合登录（v1.8.0）" >&2; exit 1; }
+grep -q '缓存与搜索副本越权' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖缓存与搜索副本越权（v1.8.0）" >&2; exit 1; }
+grep -q '异步导出/导入任务' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖异步导出/导入任务（v1.8.0）" >&2; exit 1; }
+grep -q '自研签名与防重放' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖自研签名与防重放（v1.8.0）" >&2; exit 1; }
+grep -q '跨环境凭证复用' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖跨环境凭证复用（v1.8.0）" >&2; exit 1; }
+grep -q '对象存储与预签名' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖对象存储与预签名（v1.8.0）" >&2; exit 1; }
+grep -q '账号状态与会话联动' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖账号状态与会话联动（v1.8.0）" >&2; exit 1; }
+grep -q 'RAG 删除后可见性' "$JAVA_RULES_FILE" || { echo "FAIL: Java 框架必须覆盖 RAG 删除后可见性与条目级权限（v1.8.0）" >&2; exit 1; }
+# node-rules 必须覆盖 BFF/Node 侧四条（v1.8.0）
+grep -q 'WebSocket / SSE 订阅授权' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖 WebSocket/SSE 订阅授权（v1.8.0）" >&2; exit 1; }
+grep -q 'OIDC / OAuth2 联合登录' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖 OIDC/OAuth2 联合登录（v1.8.0）" >&2; exit 1; }
+grep -q '缓存与搜索副本越权' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖缓存与搜索副本越权（v1.8.0）" >&2; exit 1; }
+grep -q '异步任务与导出文件归属' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖异步任务与导出文件归属（v1.8.0）" >&2; exit 1; }
+grep -q '账号状态与会话联动' "$FE_NODE_RULES" || { echo "FAIL: node-rules 必须覆盖账号状态与会话联动（v1.8.0）" >&2; exit 1; }
+# 配置清单必须覆盖跨环境漂移（v1.8.0）
+grep -q '多环境配置漂移' "$ROOT_DIR/references/review-checklists/spring-config.md" || { echo "FAIL: spring-config 清单必须覆盖多环境配置漂移（v1.8.0）" >&2; exit 1; }
+grep -q '多环境配置漂移' "$ROOT_DIR/references/review-checklists/django-core.md" || { echo "FAIL: django-core 清单必须覆盖多环境配置漂移（v1.8.0）" >&2; exit 1; }
 # 前端框架维度 6 安全缺口契约（v1.7.1）：CSRF / tabnabbing / mXSS 与 DOM clobbering / 注入面交叉引用
 FE_FRAMEWORK_RULES="$ROOT_DIR/references/languages/frontend/review-framework.md"
 grep -q 'CSRF' "$FE_FRAMEWORK_RULES" || { echo "FAIL: 前端框架维度 6 必须覆盖 CSRF" >&2; exit 1; }
@@ -1137,6 +1170,7 @@ grep -q 'Node 服务端注入与危险 API 负面清单' "$FE_FRAMEWORK_RULES" |
 grep -q '注入与 RCE 直通定级' "$FE_FRAMEWORK_RULES" || { echo "FAIL: 前端框架分级规则必须含注入与 RCE 直通定级" >&2; exit 1; }
 grep -q '弱算法' "$FE_FRAMEWORK_RULES" || { echo "FAIL: 前端框架维度 6 必须覆盖弱算法与不安全随机（v1.7.1）" >&2; exit 1; }
 grep -q '审计日志缺失' "$FE_FRAMEWORK_RULES" || { echo "FAIL: 前端框架维度 9 必须覆盖安全事件审计日志缺失（v1.7.1）" >&2; exit 1; }
+grep -q '缓存与订阅通道越权' "$FE_FRAMEWORK_RULES" || { echo "FAIL: 前端框架维度 6 必须覆盖缓存与订阅通道越权（v1.8.0）" >&2; exit 1; }
 # Vue 规则细则必须覆盖高价值缺口（provide/inject 响应性、script setup 顶层 await、history base、动态路由时序）
 FE_VUE_RULES="$ROOT_DIR/references/languages/frontend/vue-rules.md"
 grep -q 'provide/inject' "$FE_VUE_RULES" || { echo "FAIL: vue-rules 必须覆盖 provide/inject 响应性" >&2; exit 1; }
@@ -1172,6 +1206,14 @@ if grep -qE 'D(0[1-9]|1[0-5])_[A-Z_]+' "$PY_FRAMEWORK"; then
   echo "FAIL: Python 框架不得引用 Java 公共维度 ID" >&2
   exit 1
 fi
+# Python 框架必须覆盖 v1.8.0 五个新安全检查点
+grep -q 'WebSocket / SSE 授权' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖 WebSocket/SSE 授权（v1.8.0）" >&2; exit 1; }
+grep -q '联合登录（OIDC/OAuth2）' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖联合登录（v1.8.0）" >&2; exit 1; }
+grep -q '缓存副本越权' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖缓存副本越权（v1.8.0）" >&2; exit 1; }
+grep -q '异步导出/导入任务' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖异步导出/导入任务（v1.8.0）" >&2; exit 1; }
+grep -q '自研签名与防重放' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖自研签名与防重放（v1.8.0）" >&2; exit 1; }
+grep -q '账号状态与会话联动' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖账号状态与会话联动（v1.8.0）" >&2; exit 1; }
+grep -q '对象存储与预签名' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须覆盖对象存储与预签名（v1.8.0）" >&2; exit 1; }
 # Python 框架必须包含类型安全维度
 grep -q "类型安全" "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须包含类型安全维度" >&2; exit 1; }
 # Python 框架必须声明 12 维度
@@ -1300,11 +1342,11 @@ grep -q "emit python" "$ROOT_DIR/scripts/core/detect-language.sh" || { echo "FAI
 grep -q 'python)   COVERAGE_LABEL="Python 文件覆盖率"' "$ROOT_DIR/scripts/core/merge-batch-results.sh" || { echo "FAIL: merge-batch-results 必须含 python 覆盖率标签" >&2; exit 1; }
 grep -q 'python)   LOC_LABEL="Python 行数"' "$ROOT_DIR/scripts/core/show-batch-status.sh" || { echo "FAIL: show-batch-status 必须含 python 标签" >&2; exit 1; }
 # Python 框架版本页脚
-grep -q 'Python 1.1' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须标注版本 Python 1.1" >&2; exit 1; }
+grep -q 'Python 1.2' "$PY_FRAMEWORK" || { echo "FAIL: Python 框架必须标注版本 Python 1.2" >&2; exit 1; }
 
 # Java / 前端框架版本页脚
-grep -q '本手册版本：5.8' "$ROOT_DIR/references/languages/java/review-framework.md" || { echo "FAIL: Java 框架必须标注版本 5.7" >&2; exit 1; }
-grep -q '本手册版本：前端 2.7' "$FE_FRAMEWORK" || { echo "FAIL: 前端框架必须标注版本 前端 2.7" >&2; exit 1; }
+grep -q '本手册版本：5.9' "$ROOT_DIR/references/languages/java/review-framework.md" || { echo "FAIL: Java 框架必须标注版本 5.9" >&2; exit 1; }
+grep -q '本手册版本：前端 2.8' "$FE_FRAMEWORK" || { echo "FAIL: 前端框架必须标注版本 前端 2.8" >&2; exit 1; }
 
 # 安全设计审查必须由模型基于关联代码推理不变量；脚本只提供结构上下文，
 # 不得把方法名/字段名词表伪装成 Default Deny 识别能力。
