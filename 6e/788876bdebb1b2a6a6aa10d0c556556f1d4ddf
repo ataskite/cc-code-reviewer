@@ -1,0 +1,31 @@
+.claude-plugin/plugin.json
+  s_2e0995222c4533::t_9853f522000b81 4
+.codex-plugin/plugin.json
+  s_2e0995222c4533::t_9853f522000b81 4
+CHANGELOG.md
+  s_2e0995222c4533::t_d54e638c879d61 3-5
+.zcode-plugin/plugin.json
+  s_2e0995222c4533::t_9853f522000b81 3
+VERSION
+  s_2e0995222c4533::t_9853f522000b81 1
+docs/releases/v1.8.0.md
+  s_2e0995222c4533::t_9c1d43e3233b17 1-48
+.claude-plugin/marketplace.json
+  s_2e0995222c4533::t_9853f522000b81 5,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.16",
+  "base_commit_sha": "6e788876bdebb1b2a6a6aa10d0c556556f1d4ddf",
+  "prompts": {},
+  "sessions": {
+    "s_2e0995222c4533": {
+      "agent_id": {
+        "tool": "zcode",
+        "id": "sess_18d77b0f-7904-4fe7-9ab8-7a191905b20c",
+        "model": "unknown"
+      },
+      "human_author": "江琨 <kun.jiang@msxf.com>"
+    }
+  }
+}
